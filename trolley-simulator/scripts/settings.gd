@@ -5,6 +5,14 @@ signal changed
 
 enum Mood { DAY = 0, SUNSET = 1, NIGHT = 2 }
 enum Quality { HIGH, LOW }
+## Ekran rejimi (2026-12-17): Pəncərə / Tam ekran / Çərçivəsiz tam ekran
+enum Display { WINDOW = 0, FULLSCREEN = 1, BORDERLESS = 2 }
+
+## 3D səhnənin çəkildiyi hündürlük (piksel): HIGH 1080p, LOW 720p. Pəncərə bundan böyükdürsə 3D az çəkilir və
+## FSR ilə böyüdülür; kiçikdirsə pəncərənin öz ölçüsündə çəkilir. UI (canvas_items) həmişə pəncərənin öz ölçüsündədir.
+const RENDER_HEIGHT := {0: 1080.0, 1: 720.0}
+const MIN_WINDOW := Vector2i(960, 540)
+const WINDOWED_SIZE := Vector2i(1280, 720)
 
 const SAVE_PATH := "user://settings.cfg"
 
@@ -14,10 +22,72 @@ var quality: Quality = Quality.HIGH
 ## Qan effekti. Default: Bağla (CLAUDE.md, bölmə 7).
 var graphic_content: bool = false
 var master_volume: float = 1.0
+## İlk açılış: tam ekran (istifadəçi qərarı 2026-12-17)
+var display: Display = Display.FULLSCREEN
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	load_settings()
+	var win := get_window()
+	win.min_size = MIN_WINDOW
+	win.size_changed.connect(_apply_render_scale)
+	# Redaktordan işə salınanda saxlanılmış rejim tətbiq olunmur (test pəncərəsi / ölçmələr dəyişməsin);
+	# export olunmuş oyunda dərhal tətbiq olunur. Ayarlar paneli və F11 hər yerdə işləyir.
+	if not OS.has_feature("editor"):
+		_apply_display.call_deferred()
+	_apply_render_scale.call_deferred()
+
+
+## F11 və Alt+Enter: tam ekran <-> pəncərə. _input-da tutulur ki, Alt+Enter "start" (ENTER) hadisəsinə çatmasın.
+func _input(event: InputEvent) -> void:
+	var k := event as InputEventKey
+	if k == null or not k.pressed or k.echo:
+		return
+	if k.physical_keycode == KEY_F11 or (k.physical_keycode == KEY_ENTER and k.alt_pressed):
+		set_display(Display.WINDOW if display != Display.WINDOW else Display.FULLSCREEN)
+		get_viewport().set_input_as_handled()
+
+
+func set_display(v: Display) -> void:
+	display = v
+	_apply_display()
+	_commit()
+
+
+func _apply_display() -> void:
+	var win := get_window()
+	match display:
+		Display.FULLSCREEN:
+			win.mode = Window.MODE_EXCLUSIVE_FULLSCREEN
+		Display.BORDERLESS:
+			win.mode = Window.MODE_FULLSCREEN
+		_:
+			var was_full := win.mode == Window.MODE_FULLSCREEN or win.mode == Window.MODE_EXCLUSIVE_FULLSCREEN
+			win.mode = Window.MODE_WINDOWED
+			win.borderless = false
+			if was_full:   # tam ekrandan çıxanda ekran ölçüsündə qalmasın: 1280x720, ortada
+				var scr := DisplayServer.window_get_current_screen()
+				var area := DisplayServer.screen_get_usable_rect(scr)
+				var sz := Vector2i(mini(WINDOWED_SIZE.x, area.size.x), mini(WINDOWED_SIZE.y, area.size.y))
+				win.size = sz
+				win.position = area.position + (area.size - sz) / 2
+	_apply_render_scale.call_deferred()
+
+
+## 3D çəkiliş miqyası: hədəf hündürlük / pəncərə hündürlüyü (maks 1.0). Kiçildilibsə FSR (kəskin böyütmə), yoxsa bilinear (xərcsiz).
+func _apply_render_scale() -> void:
+	var vp := get_tree().root
+	var h := float(maxi(vp.size.y, 1))
+	var s := clampf(float(RENDER_HEIGHT[int(quality)]) / h, 0.25, 1.0)
+	vp.scaling_3d_scale = s
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if s < 0.999 else Viewport.SCALING_3D_MODE_BILINEAR
+
+
+## Hal-hazırkı 3D çəkiliş ölçüsü (diaqnostika / perf jurnalı üçün).
+func render_size() -> Vector2i:
+	var vp := get_tree().root
+	return Vector2i(roundi(vp.size.x * vp.scaling_3d_scale), roundi(vp.size.y * vp.scaling_3d_scale))
 
 
 func set_mood(v: Mood) -> void:
@@ -27,6 +97,7 @@ func set_mood(v: Mood) -> void:
 
 func set_quality(v: Quality) -> void:
 	quality = v
+	_apply_render_scale()
 	_commit()
 
 
@@ -56,6 +127,7 @@ func save_settings() -> void:
 	cfg.set_value("game", "quality", int(quality))
 	cfg.set_value("game", "graphic_content", graphic_content)
 	cfg.set_value("game", "master_volume", master_volume)
+	cfg.set_value("game", "display", int(display))
 	cfg.save(SAVE_PATH)
 
 
@@ -67,4 +139,5 @@ func load_settings() -> void:
 	quality = int(cfg.get_value("game", "quality", int(quality))) as Quality
 	graphic_content = bool(cfg.get_value("game", "graphic_content", graphic_content))
 	master_volume = float(cfg.get_value("game", "master_volume", master_volume))
+	display = int(cfg.get_value("game", "display", int(display))) as Display
 	AudioServer.set_bus_volume_db(0, linear_to_db(master_volume))

@@ -58,6 +58,10 @@ var _cards: Array[Button] = []
 var _desc: Label
 var _desc_act: Label
 var _btn_play: Button
+var _desc_panel: PanelContainer
+const CARD_W_MAX := 410.0
+const CARD_GAP := 20.0
+const SIDE_MARGIN := 40.0
 var _game_ui: Array[Control] = []   # menyuda gizlənən oyun elementləri (ssenari paneli, mini xəritə, sayğac)
 
 
@@ -285,18 +289,17 @@ func _build_menu() -> void:
 	_menu.add_child(subt)
 	_place(subt, Control.PRESET_CENTER_TOP, -900, 182, 900, 230)
 
-	# 4 ssenari kartı
+	# 4 ssenari kartı (yerləşmə _layout_menu-dadır: ekran ölçüsünə görə bir sıra və ya 2x2)
 	var n: int = _gm.scenarios.size()
-	var cw := 410.0
-	var gap := 20.0
-	var x0 := -(cw * n + gap * (n - 1)) / 2.0
+	var cw := CARD_W_MAX
+	var x0 := -(cw * n + CARD_GAP * (n - 1)) / 2.0
 	for i in n:
 		var s = _gm.scenarios[i]
 		var card := Button.new()
 		card.focus_mode = Control.FOCUS_NONE
 		card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		_menu.add_child(card)
-		var l := x0 + i * (cw + gap)
+		var l := x0 + i * (cw + CARD_GAP)
 		_place(card, Control.PRESET_CENTER_BOTTOM, l, -520, l + cw, -352)
 		card.pressed.connect(func(): _gm.select_scenario(i))
 		var num := _mk_panel(AMBER, 24)
@@ -310,6 +313,7 @@ func _build_menu() -> void:
 		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		nl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		var name_l := _mk_label(s.ad, 32)
+		name_l.name = "Name"
 		card.add_child(name_l)
 		name_l.position = Vector2(80, 20)
 		var tag := _mk_label(TAGLINES.get(int(s.id), ""), 21, Color(0.84, 0.88, 0.92))
@@ -317,6 +321,7 @@ func _build_menu() -> void:
 		card.add_child(tag)
 		tag.position = Vector2(18, 80)
 		tag.size = Vector2(cw - 36, 80)
+		tag.name = "Tag"
 		_cards.append(card)
 
 	# Seçilən ssenarinin izahı
@@ -324,6 +329,7 @@ func _build_menu() -> void:
 	dp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dp.add_theme_stylebox_override("panel", _pad_box(CARD_BG, 14, 26, 14))
 	_menu.add_child(dp)
+	_desc_panel = dp
 	_place(dp, Control.PRESET_CENTER_BOTTOM, x0, -334, -x0, -186)
 	var dbox := VBoxContainer.new()
 	dbox.add_theme_constant_override("separation", 8)
@@ -356,6 +362,35 @@ func _build_menu() -> void:
 	foot.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	_menu.add_child(foot)
 	_place(foot, Control.PRESET_CENTER_BOTTOM, -700, -60, 700, -26)
+	get_viewport().size_changed.connect(_layout_menu)
+	_layout_menu()
+
+
+## Responsiv düzülüş (2026-12-17): UI hündürlüyü həmişə 1080 vahiddir (canvas_items + expand), eni ekranın nəsbətinə görə
+## dəyişir (4:3 -> 1440, 16:9 -> 1920, 21:9 -> 2520). Kartlar eni sığdırmaq üçün daralır; çox dar ekranda 2x2 düzülür.
+func _layout_menu() -> void:
+	var w := get_viewport_rect().size.x
+	var n := _cards.size()
+	var cw := minf(CARD_W_MAX, (w - 2.0 * SIDE_MARGIN - CARD_GAP * (n - 1)) / n)
+	var grid := cw < 280.0
+	var cols := 2 if grid else n
+	if grid:
+		cw = minf(CARD_W_MAX, (w - 2.0 * SIDE_MARGIN - CARD_GAP) / 2.0)
+	var total := cw * cols + CARD_GAP * (cols - 1)
+	var x0 := -total / 2.0
+	for i in n:
+		var col := i % cols
+		var row := i / cols if grid else 0
+		var l := x0 + col * (cw + CARD_GAP)
+		var top := -520.0 - (188.0 if grid and row == 0 else 0.0)
+		_place(_cards[i], Control.PRESET_CENTER_BOTTOM, l, top, l + cw, top + 168.0)
+		var tag := _cards[i].get_node_or_null("Tag") as Label
+		if tag != null:
+			tag.size = Vector2(cw - 36.0, 80.0)
+		var nm := _cards[i].get_node_or_null("Name") as Label
+		if nm != null:   # dar kartda uzun ad ("Günahkar adam") kənara çıxmasın
+			nm.add_theme_font_size_override("font_size", 32 if cw >= 360.0 else 26)
+	_place(_desc_panel, Control.PRESET_CENTER_BOTTOM, x0, -334, -x0, -186)
 
 
 func _open_settings() -> void:

@@ -130,6 +130,8 @@ func _ready() -> void:
 			_auto_idx = int(pp[0]) - 1
 			_perf_q = 1 if pp.size() > 1 and pp[1] == "low" else 0
 			_perf_run.call_deferred()
+		elif flag.begins_with("ui"):   # "ui" – responsiv yoxlama: menyu, ayarlar paneli, qaçış HUD-u və nəticə kadrları
+			_ui_test.call_deferred()
 		elif flag.begins_with("shot:"):   # "shot:<ssenari>:<act|idle>:<t1,t2,...>" – MCP runtime sessiyası işləməyəndə ekran görüntüsü üçün
 			var sp := flag.substr(5).split(":")
 			_auto_idx = int(sp[0]) - 1
@@ -146,6 +148,22 @@ func _ready() -> void:
 func _grab_window_focus() -> void:
 	DisplayServer.window_move_to_foreground()
 	get_window().grab_focus()
+
+
+func _ui_test() -> void:
+	await get_tree().create_timer(2.0).timeout
+	print("[UI] pəncərə ", get_tree().root.size, " | canvas ", get_viewport().get_visible_rect().size)
+	await _save_shot("ui_1_menyu")
+	var sm := _ui.get_node_or_null("SettingsMenu")
+	if sm != null:
+		sm.call("open_panel")
+		await get_tree().create_timer(0.4).timeout
+		await _save_shot("ui_2_ayarlar")
+		sm.call("close_panel")
+	_auto = "act"
+	_auto_idx = 0
+	_shots = [2.5]   # qaçışda HUD, sonra nəticə (99_result) və çıxış
+	_auto_start()
 
 
 func _auto_start() -> void:
@@ -166,8 +184,9 @@ func _perf_run() -> void:
 	var gs = get_node("/root/GameSettings")
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	gs.set("quality", _perf_q)
+	gs.call("_apply_render_scale")   # 3D çəkiliş hündürlüyü: HIGH 1080p, LOW 720p (settings.gd)
 	await get_tree().create_timer(0.5).timeout
-	print("[PERF] GPU: ", RenderingServer.get_video_adapter_name(), " | ", RenderingServer.get_current_rendering_method(), " | pəncərə ", get_viewport().get_visible_rect().size, " | keyfiyyət=", "LOW" if _perf_q == 1 else "HIGH")
+	print("[PERF] GPU: ", RenderingServer.get_video_adapter_name(), " | ", RenderingServer.get_current_rendering_method(), " | pəncərə ", get_tree().root.size, " | 3D ", gs.call("render_size"), " | keyfiyyət=", "LOW" if _perf_q == 1 else "HIGH")
 	gm.select_scenario(_auto_idx)   # _enter_menu -> _sync_world (LOW-a keçid burada qurulur)
 	await get_tree().create_timer(2.0).timeout
 	await _perf_sample("menyu", 3.0)
@@ -692,7 +711,8 @@ func _save_shot(tag: String) -> void:
 	if img == null:
 		print("[SHOT] görüntü alınmadı: ", tag)
 		return
-	img.resize(1280, 720, Image.INTERPOLATE_BILINEAR)
+	# hündürlük 720, en pəncərənin nəsbətinə görə (responsiv testdə 4:3 / 21:9 kadrları əyilməsin)
+	img.resize(maxi(1, roundi(720.0 * img.get_width() / maxf(img.get_height(), 1.0))), 720, Image.INTERPOLATE_BILINEAR)
 	var shots_dir := ProjectSettings.globalize_path("res://.godot/mcp-screenshots")
 	DirAccess.make_dir_recursive_absolute(shots_dir)
 	var file_path := "%s/shot_%s.jpg" % [shots_dir, tag]

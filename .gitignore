@@ -1,7 +1,6 @@
 .godot/
 .import/
 *.translation
-export_presets.cfg
 .directory
 *.blend1
 
@@ -16,3 +15,6 @@ design_references/
 tranvay.png
 CLAUDE.md
 .claude/
+
+# Export nəticələri (2026-12-17)
+builds/

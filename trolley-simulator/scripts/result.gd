@@ -37,10 +37,11 @@ func _ready() -> void:
 	# Sol-aşağı küncə bağlıdır, hündürlük mətnə görə YUXARI böyüyür (alt sətirlə üst-üstə düşmür)
 	_panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	# 2026-12-17 responsiv: panelin altı düymə sırasından yuxarıdadır (dar ekranda üst-üstə düşmürdü), eni ekrana sığır (_layout)
 	_panel.offset_left = 20
 	_panel.offset_right = 1000
-	_panel.offset_top = -110
-	_panel.offset_bottom = -110
+	_panel.offset_top = -170
+	_panel.offset_bottom = -170
 
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 12)
@@ -78,8 +79,8 @@ func _ready() -> void:
 	_btns.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_btns.offset_left = -900
 	_btns.offset_right = -40
-	_btns.offset_top = -130
-	_btns.offset_bottom = -50
+	_btns.offset_top = -152
+	_btns.offset_bottom = -72
 	var again := _button("Yenidən", 28, GREEN)
 	again.custom_minimum_size = Vector2(230, 80)
 	again.pressed.connect(func(): _gm.start_run())
@@ -92,6 +93,13 @@ func _ready() -> void:
 	for b in [menu, nxt, again]:
 		_btns.add_child(b)
 	visible = false
+	get_viewport().size_changed.connect(_layout)
+	_layout()
+
+
+func _layout() -> void:
+	var w := get_viewport_rect().size.x
+	_panel.offset_right = 20.0 + minf(980.0, w - 40.0)
 
 
 func show_result(msg: String, judges: String, score: String) -> void:

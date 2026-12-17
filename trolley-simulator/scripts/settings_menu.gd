@@ -11,6 +11,7 @@ const MENU_PHASE := 0   # GameManager.Phase.MENU
 ## Düymə sırası -> GameSettings dəyəri: Əhval [Gün batımı = 1, Gündüz = 0, Gecə = 2], Keyfiyyət [Yüksək = 0, Aşağı = 1]
 const MOOD_VALUES := [1, 0, 2]
 const QUALITY_VALUES := [0, 1]
+const DISPLAY_VALUES := [0, 1, 2]   # GameSettings.Display: Pəncərə, Tam ekran, Çərçivəsiz
 const BLOCKED := ["decide", "start", "sound_test", "scenario_1", "scenario_2", "scenario_3", "scenario_4"]
 
 var _gm: Node
@@ -18,6 +19,7 @@ var _gs
 var _dim: ColorRect
 var _mood_btns: Array[Button] = []
 var _qual_btns: Array[Button] = []
+var _disp_btns: Array[Button] = []
 var _vol: HSlider
 var _vol_label: Label
 
@@ -47,7 +49,7 @@ func _ready() -> void:
 	sb.set_corner_radius_all(16)
 	panel.add_theme_stylebox_override("panel", sb)
 	_dim.add_child(panel)
-	_place(panel, Control.PRESET_CENTER, -380, -220, 380, 240)
+	_place(panel, Control.PRESET_CENTER, -380, -265, 380, 285)
 
 	panel.add_child(_mk_label("Ayarlar", 40, Vector2(30, 18)))
 
@@ -71,22 +73,32 @@ func _ready() -> void:
 		b.pressed.connect(_on_quality.bind(i))
 		_qual_btns.append(b)
 
-	panel.add_child(_mk_label("Səs", 28, Vector2(30, 298)))
+	panel.add_child(_mk_label("Ekran", 28, Vector2(30, 292)))
+	var disp_names := ["Pəncərə", "Tam ekran", "Çərçivəsiz"]
+	for i in 3:
+		var b := _mk_button(disp_names[i], 24, true)
+		panel.add_child(b)
+		b.position = Vector2(250 + i * 165, 280)
+		b.size = Vector2(155, 52)
+		b.pressed.connect(_on_display.bind(i))
+		_disp_btns.append(b)
+
+	panel.add_child(_mk_label("Səs", 28, Vector2(30, 388)))
 	_vol = HSlider.new()
 	_vol.min_value = 0.0
 	_vol.max_value = 100.0
 	_vol.step = 5.0
 	_vol.focus_mode = Control.FOCUS_NONE
 	panel.add_child(_vol)
-	_vol.position = Vector2(250, 304)
+	_vol.position = Vector2(250, 394)
 	_vol.size = Vector2(280, 36)
 	_vol.value_changed.connect(_on_volume)
-	_vol_label = _mk_label("", 26, Vector2(550, 298))
+	_vol_label = _mk_label("", 26, Vector2(550, 388))
 	panel.add_child(_vol_label)
 
 	var close_btn := _mk_button("Bağla (ESC)", 28, false, BLUE)
 	panel.add_child(close_btn)
-	close_btn.position = Vector2(250, 380)
+	close_btn.position = Vector2(250, 470)
 	close_btn.size = Vector2(260, 60)
 	close_btn.pressed.connect(close_panel)
 
@@ -124,6 +136,10 @@ func _on_quality(i: int) -> void:
 	_gs.call("set_quality", QUALITY_VALUES[i])
 
 
+func _on_display(i: int) -> void:
+	_gs.call("set_display", DISPLAY_VALUES[i])
+
+
 func _on_volume(v: float) -> void:
 	_vol_label.text = "%d %%" % int(v)
 	_gs.call("set_master_volume", v / 100.0)
@@ -135,6 +151,8 @@ func _refresh() -> void:
 		_mood_btns[i].set_pressed_no_signal(int(_gs.mood) == MOOD_VALUES[i])
 	for i in 2:
 		_qual_btns[i].set_pressed_no_signal(int(_gs.quality) == QUALITY_VALUES[i])
+	for i in 3:
+		_disp_btns[i].set_pressed_no_signal(int(_gs.display) == DISPLAY_VALUES[i])
 	_vol.set_value_no_signal(roundf(float(_gs.master_volume) * 100.0))
 	_vol_label.text = "%d %%" % int(_vol.value)
 
