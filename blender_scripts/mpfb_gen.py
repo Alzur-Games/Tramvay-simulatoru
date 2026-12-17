@@ -1428,6 +1428,18 @@ def body_surface(ctx, p, out=0.0):
 
 HAT_OVERLAP = 0.045   # saç örtüyünün papaq altına girməsi (m); kartlar isə papaq kənarından yuxarıda çıxmır (_hair_cards)
 
+def _fill_weights(ob):
+    """Vertex group-u olmayan təpələrə ən yaxın çəkili təpənin çəkilərini köçürür."""
+    me = ob.data; co = coords(ob)
+    has = np.array([len(v.groups) > 0 for v in me.vertices])
+    if has.all() or not has.any():
+        return
+    src = np.nonzero(has)[0]
+    for i in np.nonzero(~has)[0]:
+        j = src[np.argmin(((co[src] - co[i]) ** 2).sum(1))]
+        for g in me.vertices[j].groups:
+            ob.vertex_groups[g.group].add([int(i)], g.weight, 'REPLACE')
+
 def hat_rim_z(L, cfg, y):
     """Papağın aşağı kənarının z-i (y-ə görə: öndən arxaya xətti), make_hat-dakı ilə eyni."""
     zf, zb = hat_rim(L, None, cfg['hat']['kind'])
@@ -1481,6 +1493,9 @@ def make_hat(ctx, name, spec):
     md = br.modifiers.new('S', 'SOLIDIFY'); md.thickness = 0.005; activate(br); bpy.ops.object.modifier_apply(modifier='S')
     for o in (ob, br): _uv_box(o.data)
     hat = join([ob, br], 'ACC_hat_' + name)
+    # 2026-12-17: günəşlik (from_pydata) çəkisiz idi -> glTF onu "neutral_bone"a bağlayırdı, ragdoll-da başla getmir,
+    # göyərtədə havada qara ləkə kimi qalırdı. Çəkisiz təpələr ən yaxın çəkili təpənin çəkilərini alır.
+    _fill_weights(hat)
     boundary_dist(hat)
     ctx.setdefault('cloth', []).append((hat, dict(color=spec['color'], fabric='wool' if kind == 'flatcap' else 'canvas'), None))
     return hat
