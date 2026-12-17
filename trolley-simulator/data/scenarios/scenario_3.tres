@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ScenarioData" format=3 uid="uid://bc6lvf8pbr27c"]
+
+[ext_resource type="Script" uid="uid://c6feb1kw2040w" path="res://scripts/scenario_data.gd" id="1_sd"]
+
+[resource]
+script = ExtResource("1_sd")
+id = 3
+ad = "Dövrə"
+act = "QOLU ÇƏK"
+means = true
+dl = -4.0
+stop_z_act = 16.8
+route_act = 2
+uses_lever = true
+sub = "Qolu çək: tramvay dövrə yola keçir!"
+desc = PackedStringArray("Qolu çəksən, tramvay dövrə yola keçir.", "Orada iri bədənli 1 adam var: tramvay ona dəyib dayanır,", "5 nəfər sağ qalır. Çəkməsən, 5 nəfər həlak olur.")

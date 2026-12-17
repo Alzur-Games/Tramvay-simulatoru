@@ -1,0 +1,18 @@
+.godot/
+.import/
+*.translation
+export_presets.cfg
+.directory
+*.blend1
+
+# Blender işçi faylları (Godot layihəsindən kənar)
+blender_work/
+
+# Ictimai repo-ya düşməyənlər (2026-12-17): köhnə layihə nüsxələri, istinad materialları, iş jurnalı
+tramvay-problemi-(4.7)/
+tramvay 3d/
+pafta_insan/
+design_references/
+tranvay.png
+CLAUDE.md
+.claude/

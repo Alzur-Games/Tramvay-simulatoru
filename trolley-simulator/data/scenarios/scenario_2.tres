@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ScenarioData" format=3 uid="uid://dx2s6nk0godpm"]
+
+[ext_resource type="Script" uid="uid://c6feb1kw2040w" path="res://scripts/scenario_data.gd" id="1_sd"]
+
+[resource]
+script = ExtResource("1_sd")
+id = 2
+ad = "Körpü"
+act = "ADAMI İTƏLƏ"
+means = true
+stop_z_act = 10.9
+route_act = 3
+uses_bridge = true
+sub = "Adamı körpüdən itələ!"
+desc = PackedStringArray("Tramvay 5 nəfərə doğru gedir. Sən körpünün üstündəsən,", "yanında iri bədənli bir adam var. Tramvay körpünün", "altından keçməmiş onu yola itələsən, tramvay dayanacaq.")

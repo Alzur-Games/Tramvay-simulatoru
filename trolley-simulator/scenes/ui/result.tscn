@@ -1,0 +1,8 @@
+[gd_scene format=3 uid="uid://cecjparl4trko"]
+
+[ext_resource type="Script" uid="uid://n5v7dqrc1tyq" path="res://scripts/result.gd" id="1_3dhtb"]
+
+[node name="Result" type="Control" unique_id=1263088349]
+layout_mode = 3
+anchors_preset = 0
+script = ExtResource("1_3dhtb")
