@@ -13,7 +13,7 @@ Klassik "tramvay problemi" əxlaqi dilemmasının pulsuz 3D simulyatoru (tramvay
 - **Windows:** `TramvayProblemi-v1.0-windows-x86_64.zip` — aç və `TramvayProblemi.exe`-ni işə sal.
 - **Linux:** `TramvayProblemi-v1.0-linux-x86_64.tar.gz` — aç (`tar xzf ...`) və `TramvayProblemi.x86_64`-ü işə sal.
 
-Sistem tələbləri: 64-bit Windows 10+/Linux, Vulkan 1.2 dəstəkli videokart. Oyun tam ekranda açılır (`F11` — pəncərə rejimi); `F2` ayarları açır.
+Sistem tələbləri: 64-bit Windows 10+ (DirectX 12 və ya Vulkan dəstəkli videokart) və ya Linux (Vulkan dəstəkli videokart). Oyun tam ekranda açılır (`F11` — pəncərə rejimi); `F2` ayarları açır.
 
 ## Ssenarilər
 1. **Qol** — qolu çəksən, tramvay 5 nəfərin yerinə 1 nəfərin olduğu yola keçir.
