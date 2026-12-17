@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tramvay Simulatoru — Tramvay Problemi | Pulsuz 3D etik seçim oyunu</title>
+<meta name="description" content="Tramvay simulatoru: klassik tramvay problemini 3D-də özün yaşa. Qolu çəkəsən, yoxsa yox? 4 ssenari, gündüz/gün batımı/gecə, Utilitar və Deontoloji Sİ hakimləri. Windows və Linux üçün pulsuz endir.">
+<meta name="keywords" content="tramvay simulatoru, tramvay simulyatoru, tramvay problemi, tramvay oyunu, trolley problem, trolley problem simulator, trolley simulator, tram simulator, etik dilemma, əxlaqi dilemma, Azərbaycan oyunu, Godot">
+<link rel="canonical" href="https://alzur-gaming.github.io/Tramvay-simulatoru/">
+<link rel="icon" href="icon.png">
+<meta name="robots" content="index, follow">
+
+<meta property="og:type" content="website">
+<meta property="og:title" content="Tramvay Simulatoru — Tramvay Problemi (3D)">
+<meta property="og:description" content="Klassik tramvay problemini 3D-də yaşa: 4 ssenari, 3 vaxt, iki Sİ hakimi. Windows və Linux üçün pulsuz.">
+<meta property="og:url" content="https://alzur-gaming.github.io/Tramvay-simulatoru/">
+<meta property="og:image" content="https://alzur-gaming.github.io/Tramvay-simulatoru/screenshots/00-fon-gun-batimi.jpg">
+<meta property="og:locale" content="az_AZ">
+<meta name="twitter:card" content="summary_large_image">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoGame",
+  "name": "Tramvay Problemi — Tramvay Simulatoru",
+  "alternateName": ["Tramvay simulatoru", "Trolley Problem Simulator", "Tramvay Problemi"],
+  "description": "Klassik tramvay problemi əxlaqi dilemmasının 3D simulyatoru: 4 ssenari, gündüz, gün batımı və gecə, Utilitar və Deontoloji süni intellekt hakimləri.",
+  "url": "https://alzur-gaming.github.io/Tramvay-simulatoru/",
+  "image": "https://alzur-gaming.github.io/Tramvay-simulatoru/screenshots/00-fon-gun-batimi.jpg",
+  "inLanguage": "az",
+  "genre": ["Simulation", "Educational"],
+  "gamePlatform": ["Windows", "Linux"],
+  "operatingSystem": "Windows 10+, Linux",
+  "applicationCategory": "Game",
+  "author": {"@type": "Person", "name": "Alzur-Gaming", "url": "https://github.com/Alzur-Gaming"},
+  "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+  "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+  "sameAs": ["https://github.com/Alzur-Gaming/Tramvay-simulatoru"]
+}
+</script>
+
+<style>
+  :root { --bg:#0e1622; --panel:#172233; --text:#e9eef5; --muted:#a9b6c7; --amber:#f4961a; --green:#3ac45a; --line:#26344a; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "DejaVu Sans", sans-serif; }
+  a { color: var(--amber); }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
+  header.hero { position:relative; min-height: 70vh; display:flex; align-items:flex-end;
+    background: linear-gradient(to bottom, rgba(14,22,34,.15), rgba(14,22,34,.95)), url("screenshots/00-fon-gun-batimi.jpg") center/cover; }
+  .hero .wrap { padding-bottom: 48px; }
+  h1 { font-size: clamp(32px, 6vw, 60px); line-height:1.1; margin: 0 0 8px; letter-spacing: .5px; }
+  .sub { font-size: clamp(17px, 2.4vw, 22px); color: var(--muted); margin: 0 0 24px; max-width: 760px; }
+  .btns { display:flex; flex-wrap:wrap; gap:12px; }
+  .btn { display:inline-block; padding: 14px 22px; border-radius: 12px; font-weight: 600; text-decoration:none; color:#fff; background: var(--panel); border:1px solid var(--line); }
+  .btn.primary { background: var(--green); border-color: var(--green); }
+  section { padding: 48px 0; border-top: 1px solid var(--line); }
+  h2 { font-size: 28px; margin: 0 0 16px; }
+  .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+  .card { background: var(--panel); border:1px solid var(--line); border-radius: 14px; padding: 18px; }
+  .card h3 { margin: 0 0 6px; font-size: 19px; }
+  .card .n { display:inline-block; width:28px; height:28px; border-radius:50%; background:var(--amber); color:#111; text-align:center; font-weight:700; line-height:28px; margin-right:8px; }
+  .shots { display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+  figure { margin:0; }
+  figure img { width:100%; height:auto; display:block; border-radius: 10px; border:1px solid var(--line); }
+  figcaption { color: var(--muted); font-size: 14px; margin-top: 6px; }
+  table { border-collapse: collapse; width: 100%; max-width: 640px; }
+  td { padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  td:first-child { white-space: nowrap; color: var(--amber); font-family: ui-monospace, monospace; }
+  footer { padding: 32px 0 48px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); }
+  .en { color: var(--muted); }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <h1>Tramvay Simulatoru</h1>
+    <p class="sub"><strong>Tramvay Problemi</strong> — klassik etik dilemmanı 3D-də özün yaşa. İdarəsiz tramvay 5 nəfərə doğru gedir. Qolu çəkəcəksən, yoxsa yox?</p>
+    <div class="btns">
+      <a class="btn primary" href="https://github.com/Alzur-Gaming/Tramvay-simulatoru/releases/latest/download/TramvayProblemi-v1.0-windows-x86_64.zip">Windows üçün endir</a>
+      <a class="btn primary" href="https://github.com/Alzur-Gaming/Tramvay-simulatoru/releases/latest/download/TramvayProblemi-v1.0-linux-x86_64.tar.gz">Linux üçün endir</a>
+      <a class="btn" href="https://github.com/Alzur-Gaming/Tramvay-simulatoru">GitHub layihəsi</a>
+    </div>
+  </div>
+</header>
+
+<main>
+<section>
+  <div class="wrap">
+    <h2>Bu nədir?</h2>
+    <p>Tramvay simulatoru (tramvay simulyatoru) fəlsəfədəki məşhur <strong>tramvay problemini</strong> interaktiv 3D oyuna çevirir. Hər ssenaridə qərarı sən verirsən, vaxt məhduddur. Qərardan sonra iki süni intellekt hakimi — <strong>Utilitar</strong> və <strong>Deontoloji</strong> — sənin seçimini qiymətləndirir və hansı əxlaqi nəzəriyyəyə uyğun gəldiyini göstərir.</p>
+    <p class="en"><em>Tramvay Problemi is a free 3D trolley problem simulator made with Godot 4 and Blender. Interface language: Azerbaijani. Free and open source (GPL-3.0).</em></p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>4 ssenari</h2>
+    <div class="grid">
+      <div class="card"><h3><span class="n">1</span>Qol</h3>Qolu çəksən, tramvay 5 nəfərin yerinə 1 nəfərin olduğu yola keçir.</div>
+      <div class="card"><h3><span class="n">2</span>Körpü</h3>Körpüdəki iri bədənli adamı itələsən, tramvay dayanır.</div>
+      <div class="card"><h3><span class="n">3</span>Dövrə</h3>Dövrə yolda tramvayı 1 nəfərin bədəni saxlayır.</div>
+      <div class="card"><h3><span class="n">4</span>Günahkar adam</h3>Körpüdəki adam 5 nəfəri yola bağlayan günahkardır.</div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Görüntülər</h2>
+    <div class="shots">
+      <figure><img src="screenshots/10-qol-gunduz.jpg" alt="Tramvay simulatoru — Qol ssenarisi, gündüz" loading="lazy" width="1280" height="720"><figcaption>Qol — gündüz</figcaption></figure>
+      <figure><img src="screenshots/11-qol-gun-batimi.jpg" alt="Tramvay simulatoru — Qol ssenarisi, gün batımı" loading="lazy" width="1280" height="720"><figcaption>Qol — gün batımı</figcaption></figure>
+      <figure><img src="screenshots/12-qol-gece.jpg" alt="Tramvay simulatoru — Qol ssenarisi, gecə" loading="lazy" width="1280" height="720"><figcaption>Qol — gecə</figcaption></figure>
+      <figure><img src="screenshots/20-korpu-gun-batimi.jpg" alt="Tramvay problemi — körpü ssenarisi, birinci şəxs" loading="lazy" width="1280" height="720"><figcaption>Körpü — körpüdən birinci şəxs</figcaption></figure>
+      <figure><img src="screenshots/30-dovre-netice-gunduz.jpg" alt="Tramvay problemi — nəticə və süni intellekt hakimləri" loading="lazy" width="1280" height="720"><figcaption>Dövrə — nəticə və Sİ hakimləri</figcaption></figure>
+      <figure><img src="screenshots/40-gunahkar-gece.jpg" alt="Tramvay problemi — günahkar adam ssenarisi, gecə" loading="lazy" width="1280" height="720"><figcaption>Günahkar adam — gecə</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Xüsusiyyətlər</h2>
+    <ul>
+      <li>3 vaxt: gündüz, gün batımı, gecə</li>
+      <li>2 keyfiyyət: Yüksək (3D 1080p) və Aşağı (3D 720p, zəif kompüterlər üçün)</li>
+      <li>Tam ekran, çərçivəsiz və pəncərə rejimləri; fərqli ekran nisbətlərinə uyğun interfeys</li>
+      <li>Fiziki ragdoll, real səslər, Bakı bulvarını xatırladan şəhər</li>
+      <li>Pulsuz və açıq mənbəli (GPL-3.0)</li>
+    </ul>
+    <h2>İdarəetmə</h2>
+    <table>
+      <tr><td>1–4</td><td>ssenari seçimi</td></tr>
+      <tr><td>ENTER</td><td>başla / yenidən</td></tr>
+      <tr><td>SPACE</td><td>qərar (qolu çək / adamı itələ)</td></tr>
+      <tr><td>F2</td><td>ayarlar</td></tr>
+      <tr><td>F11</td><td>tam ekran ↔ pəncərə</td></tr>
+      <tr><td>ESC</td><td>çıxış</td></tr>
+    </table>
+    <p>Tələblər: 64-bit Windows 10+ və ya Linux, Vulkan 1.2 dəstəkli videokart.</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    Tramvay Simulatoru — Tramvay Problemi · <a href="https://github.com/Alzur-Gaming">Alzur-Gaming</a> ·
+    <a href="https://github.com/Alzur-Gaming/Tramvay-simulatoru">Mənbə kodu (GitHub)</a> ·
+    <a href="https://github.com/Alzur-Gaming/Tramvay-simulatoru/releases">Bütün versiyalar</a>
+  </div>
+</footer>
+
+</body>
+</html>

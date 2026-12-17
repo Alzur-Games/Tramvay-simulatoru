@@ -134,6 +134,8 @@ func _ready() -> void:
 			_auto_idx = int(pp[0]) - 1
 			_perf_q = 1 if pp.size() > 1 and pp[1] == "low" else 0
 			_perf_run.call_deferred()
+		elif flag.begins_with("bg"):   # "bg:<mood>" – sayt üçün UI-siz menyu kadrı (fly-by kamerası)
+			_bg_shot.call_deferred()
 		elif flag.begins_with("ui"):   # "ui" – responsiv yoxlama: menyu, ayarlar paneli, qaçış HUD-u və nəticə kadrları
 			_ui_test.call_deferred()
 		elif flag.begins_with("shot:"):   # "shot:<ssenari>:<act|idle>:<t1,t2,...>" – MCP runtime sessiyası işləməyəndə ekran görüntüsü üçün
@@ -153,6 +155,13 @@ func _ready() -> void:
 func _grab_window_focus() -> void:
 	DisplayServer.window_move_to_foreground()
 	get_window().grab_focus()
+
+
+func _bg_shot() -> void:
+	_ui.visible = false
+	await get_tree().create_timer(6.0).timeout
+	await _save_shot("bg")
+	get_tree().quit()
 
 
 func _ui_test() -> void:
