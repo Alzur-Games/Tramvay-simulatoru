@@ -4,6 +4,8 @@ Klassik "tramvay problemi" əxlaqi dilemmasının 3D simulyatoru. Oyunçu idarə
 
 *A 3D simulator of the classic trolley-problem moral dilemma, made with Godot 4 and Blender. UI language: Azerbaijani.*
 
+![Ana ekran — gün batımı](docs/screenshots/01-menyu-gun-batimi.jpg)
+
 ## Endir və oyna
 [Releases](https://github.com/mirhasanaliyev06-cloud/Tranvay-simulatoru/releases) səhifəsindən öz sisteminə uyğun faylı endir:
 - **Windows:** `TramvayProblemi-v1.0-windows-x86_64.zip` — aç və `TramvayProblemi.exe`-ni işə sal.
@@ -18,6 +20,31 @@ Sistem tələbləri: 64-bit Windows 10+/Linux, Vulkan 1.2 dəstəkli videokart. 
 4. **Günahkar adam** — körpüdəki adam 5 nəfəri yola bağlayan günahkardır.
 
 Əhval: gündüz, gün batımı, gecə. Keyfiyyət: Yüksək / Aşağı.
+
+## Görüntülər
+
+### Üç vaxt: gündüz, gün batımı, gecə (ssenari 1 — Qol)
+| Gündüz | Gün batımı | Gecə |
+|---|---|---|
+| ![Qol — gündüz](docs/screenshots/10-qol-gunduz.jpg) | ![Qol — gün batımı](docs/screenshots/11-qol-gun-batimi.jpg) | ![Qol — gecə](docs/screenshots/12-qol-gece.jpg) |
+
+### Ssenarilər
+| 2. Körpü — körpüdən birinci şəxs | 2. Körpü — nəticə |
+|---|---|
+| ![Körpü](docs/screenshots/20-korpu-gun-batimi.jpg) | ![Körpü — nəticə](docs/screenshots/21-korpu-netice-gunduz.jpg) |
+
+| 3. Dövrə — gecə | 3. Dövrə — nəticə və Sİ hakimləri |
+|---|---|
+| ![Dövrə — gecə](docs/screenshots/31-dovre-gece.jpg) | ![Dövrə — nəticə](docs/screenshots/30-dovre-netice-gunduz.jpg) |
+
+| 4. Günahkar adam — gecə | 4. Günahkar adam — nəticə |
+|---|---|
+| ![Günahkar adam — gecə](docs/screenshots/40-gunahkar-gece.jpg) | ![Günahkar adam — nəticə](docs/screenshots/41-gunahkar-netice-gun-batimi.jpg) |
+
+### Menyu və ayarlar
+| Ana ekran — gündüz | Ana ekran — gecə | Ayarlar |
+|---|---|---|
+| ![Menyu — gündüz](docs/screenshots/02-menyu-gunduz.jpg) | ![Menyu — gecə](docs/screenshots/03-menyu-gece.jpg) | ![Ayarlar](docs/screenshots/04-ayarlar.jpg) |
 
 ## İdarəetmə
 | Düymə | Əməl |

@@ -101,6 +101,10 @@ func _ready() -> void:
 	var auto_flag := _autotest_flag()
 	if auto_flag.ends_with(":night"):
 		get_node("/root/GameSettings").set("mood", 2)
+	elif auto_flag.ends_with(":day"):   # README kadrları üçün (2026-12-17)
+		get_node("/root/GameSettings").set("mood", 0)
+	elif auto_flag.ends_with(":sunset"):
+		get_node("/root/GameSettings").set("mood", 1)
 	_sync_world()
 	_hud = load("res://scenes/ui/hud.tscn").instantiate()
 	_ui.add_child(_hud)
@@ -134,6 +138,7 @@ func _ready() -> void:
 			_ui_test.call_deferred()
 		elif flag.begins_with("shot:"):   # "shot:<ssenari>:<act|idle>:<t1,t2,...>" – MCP runtime sessiyası işləməyəndə ekran görüntüsü üçün
 			var sp := flag.substr(5).split(":")
+			_hud.call("hide_dev_hint")
 			_auto_idx = int(sp[0]) - 1
 			_auto = sp[1] if sp.size() > 1 else "idle"
 			if sp.size() > 2:

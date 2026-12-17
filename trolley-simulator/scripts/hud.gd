@@ -160,6 +160,12 @@ func _ready() -> void:
 	_build_menu()
 
 
+## README kadrları üçün: alt sətirdə yalnız redaktora aid "F1 - Səs testi" göstərilməsin (export-dakı kimi).
+func hide_dev_hint() -> void:
+	_hint.text = "SPACE - Qərar   |   ESC - Çıxış"
+	_hint.offset_right = _hint.offset_left + _hint.get_minimum_size().x
+
+
 func _process(delta: float) -> void:
 	if _flash.color.a > 0.0:
 		# real vaxtla (slow-mo 0.25 zamanı delta 4x kiçikdir, flaş 2+ s qalırdı): ~0.35 s real
