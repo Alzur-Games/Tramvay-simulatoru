@@ -1,6 +1,6 @@
 # Tramvay Problemi — Tramvay Simulatoru (Trolley Problem Simulator)
 
-**Sayt:** https://alzur-gaming.github.io/Tramvay-simulatoru/ · **Endir:** [Releases](https://github.com/Alzur-Gaming/Tramvay-simulatoru/releases/latest)
+**Sayt:** https://alzur-games.github.io/Tramvay-simulatoru/ · **Endir:** [Releases](https://github.com/Alzur-Games/Tramvay-simulatoru/releases/latest)
 
 Klassik "tramvay problemi" əxlaqi dilemmasının pulsuz 3D simulyatoru (tramvay simulatoru). Oyunçu idarəsiz tramvayın qarşısında qərar verir: müdaxilə etsin, yoxsa etməsin. Hər qərardan sonra iki süni intellekt "hakimi" — Utilitar və Deontoloji — öz mühakiməsini bildirir.
 
@@ -9,7 +9,7 @@ Klassik "tramvay problemi" əxlaqi dilemmasının pulsuz 3D simulyatoru (tramvay
 ![Ana ekran — gün batımı](docs/screenshots/01-menyu-gun-batimi.jpg)
 
 ## Endir və oyna
-[Releases](https://github.com/Alzur-Gaming/Tramvay-simulatoru/releases) səhifəsindən öz sisteminə uyğun faylı endir:
+[Releases](https://github.com/Alzur-Games/Tramvay-simulatoru/releases) səhifəsindən öz sisteminə uyğun faylı endir:
 - **Windows:** `TramvayProblemi-v1.0-windows-x86_64.zip` — aç və `TramvayProblemi.exe`-ni işə sal.
 - **Linux:** `TramvayProblemi-v1.0-linux-x86_64.tar.gz` — aç (`tar xzf ...`) və `TramvayProblemi.x86_64`-ü işə sal.
 
