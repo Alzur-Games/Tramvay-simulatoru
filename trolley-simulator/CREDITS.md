@@ -1,18 +1,14 @@
 # CREDITS
 
 ## Kod
+- Lisenziya: GNU GPL v3.0 və ya sonrakı versiya (repo kökündəki `LICENSE`).
 - Oyun məntiqi ilkin prototipdən (Python/Ursina) götürülmüş ideyalara əsaslanır və tamamilə Godot 4 / GDScript-də yenidən yazılıb. Ursina istifadə olunmur.
-
-## Səslər (`audio/`)
-Mənbələr və lisenziyalar `audio/README.txt` faylında göstərilib
-(Mixkit, BigSoundBank, OpenGameArt, BudgetPixel). Yekun buraxılışdan əvvəl hər faylın lisenziyası təsdiqlənəcək.
-- Qadın qışqırığı (`audio/scream_f.ogg`, 2026-12-17): layihə müəllifinin öz səs yazısı (`scream.ogg`), layihə ilə birlikdə yayılır. Səviyyə kişi `scream.wav`-a uyğunlaşdırılıb (səsli hissənin RMS-i -16.7 dBFS), sükut kəsilib, qısa fade-in/out, mono.
 
 ## Şrift
 - `assets/fonts/font.ttf` (DejaVu Sans, Azərbaycan hərfləri üçün; DejaVu / Bitstream Vera lisenziyası).
 
 ## 3D asset-lər və teksturalar
-- Blender-də prosedural yaradılır; kənar mənbə istifadə olunduqca bura əlavə ediləcək.
+- Layihənin öz modelləri (tramvay, insanlar, ağaclar) və onların teksturları: CC BY-SA 4.0. Kənar modellər aşağıda öz lisenziyaları ilə.
 - Svetofor (`assets/models/signal_real.glb`): svetofor modeli, müəllif Badboy17Aiden, Sketchfab (UID `19a176596eb94d5e832cd12083a1cd4c`), lisenziya CC-BY (Creative Commons Attribution). Dəyişikliklər: linzalar 3 ayrı materiala bölünüb, gövdədən emissive çıxarılıb, tək mesh kimi birləşdirilib, origin dirək dibinə köçürülüb.
 
 - Tramvay (`assets/models/tram_real_head.glb`, `tram_real_mid.glb`, `tram_real_tail.glb`): layihənin öz modelidir, `tranvay.png` paftası əsasında Blender-də sıfırdan yaradılıb (3 gövdə hissəsi, 30 m, kənar mənbə yoxdur).
