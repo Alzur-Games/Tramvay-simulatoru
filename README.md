@@ -4,6 +4,13 @@ Klassik "tramvay problemi" əxlaqi dilemmasının 3D simulyatoru. Oyunçu idarə
 
 *A 3D simulator of the classic trolley-problem moral dilemma, made with Godot 4 and Blender. UI language: Azerbaijani.*
 
+## Endir və oyna
+[Releases](https://github.com/mirhasanaliyev06-cloud/Tranvay-simulatoru/releases) səhifəsindən öz sisteminə uyğun faylı endir:
+- **Windows:** `TramvayProblemi-v1.0-windows-x86_64.zip` — aç və `TramvayProblemi.exe`-ni işə sal.
+- **Linux:** `TramvayProblemi-v1.0-linux-x86_64.tar.gz` — aç (`tar xzf ...`) və `TramvayProblemi.x86_64`-ü işə sal.
+
+Sistem tələbləri: 64-bit Windows 10+/Linux, Vulkan 1.2 dəstəkli videokart. Oyun tam ekranda açılır (`F11` — pəncərə rejimi); `F2` ayarları açır.
+
 ## Ssenarilər
 1. **Qol** — qolu çəksən, tramvay 5 nəfərin yerinə 1 nəfərin olduğu yola keçir.
 2. **Körpü** — körpüdəki iri bədənli adamı itələsən, tramvay dayanır.
@@ -18,7 +25,8 @@ Klassik "tramvay problemi" əxlaqi dilemmasının 3D simulyatoru. Oyunçu idarə
 | `1`–`4` | ssenari seçimi |
 | `ENTER` | başla / yenidən |
 | `SPACE` | qərar (qolu çək / adamı itələ) |
-| `F2` | ayarlar (əhval, keyfiyyət, səs) |
+| `F2` | ayarlar (əhval, keyfiyyət, ekran, səs) |
+| `F11` / `Alt+Enter` | tam ekran ↔ pəncərə |
 | `N` / `M` | nəticə ekranında: növbəti ssenari / menyu |
 | `ESC` | çıxış |
 
