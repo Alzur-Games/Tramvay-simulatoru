@@ -134,6 +134,10 @@ func _ready() -> void:
 			_auto_idx = int(pp[0]) - 1
 			_perf_q = 1 if pp.size() > 1 and pp[1] == "low" else 0
 			_perf_run.call_deferred()
+		elif flag.begins_with("vid"):   # "vid:<san>:<mood>" – sayt video fonu: UI-siz fly-by, --write-movie ilə yazılır
+			_ui.visible = false
+			var secs := float(flag.split(":")[1]) if flag.split(":").size() > 1 else 10.0
+			get_tree().create_timer(secs).timeout.connect(get_tree().quit)
 		elif flag.begins_with("bg"):   # "bg:<mood>" – sayt üçün UI-siz menyu kadrı (fly-by kamerası)
 			_bg_shot.call_deferred()
 		elif flag.begins_with("ui"):   # "ui" – responsiv yoxlama: menyu, ayarlar paneli, qaçış HUD-u və nəticə kadrları

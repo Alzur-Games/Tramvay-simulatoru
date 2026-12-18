@@ -40,117 +40,311 @@
 }
 </script>
 
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#0e1622; --panel:#172233; --text:#e9eef5; --muted:#a9b6c7; --amber:#f4961a; --green:#3ac45a; --line:#26344a; }
+  /* Rənglər tramvay modelinin öz materiallarından: gövdə, ətək, şüşə, dam, marşrut lövhəsi, fara */
+  :root {
+    --tram-yellow: #f5c800;
+    --tram-skirt:  #1b1d20;
+    --tram-glass:  #0c1117;
+    --tram-roof:   #9a9ea3;
+    --tram-sign:   #ff9d1a;
+    --tram-lamp:   #fff4d6;
+    --ink: #f3f1ea;
+    --muted: #a7acb3;
+    --line: #2a2d32;
+    --wrap: 1180px;
+  }
   * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font:17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "DejaVu Sans", sans-serif; }
-  a { color: var(--amber); }
-  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
-  header.hero { position:relative; min-height: 70vh; display:flex; align-items:flex-end;
-    background: linear-gradient(to bottom, rgba(14,22,34,.15), rgba(14,22,34,.95)), url("screenshots/00-fon-gun-batimi.jpg") center/cover; }
-  .hero .wrap { padding-bottom: 48px; }
-  h1 { font-size: clamp(32px, 6vw, 60px); line-height:1.1; margin: 0 0 8px; letter-spacing: .5px; }
-  .sub { font-size: clamp(17px, 2.4vw, 22px); color: var(--muted); margin: 0 0 24px; max-width: 760px; }
-  .btns { display:flex; flex-wrap:wrap; gap:12px; }
-  .btn { display:inline-block; padding: 14px 22px; border-radius: 12px; font-weight: 600; text-decoration:none; color:#fff; background: var(--panel); border:1px solid var(--line); }
-  .btn.primary { background: var(--green); border-color: var(--green); }
-  section { padding: 48px 0; border-top: 1px solid var(--line); }
-  h2 { font-size: 28px; margin: 0 0 16px; }
-  .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
-  .card { background: var(--panel); border:1px solid var(--line); border-radius: 14px; padding: 18px; }
-  .card h3 { margin: 0 0 6px; font-size: 19px; }
-  .card .n { display:inline-block; width:28px; height:28px; border-radius:50%; background:var(--amber); color:#111; text-align:center; font-weight:700; line-height:28px; margin-right:8px; }
-  .shots { display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
-  figure { margin:0; }
-  figure img { width:100%; height:auto; display:block; border-radius: 10px; border:1px solid var(--line); }
-  figcaption { color: var(--muted); font-size: 14px; margin-top: 6px; }
-  table { border-collapse: collapse; width: 100%; max-width: 640px; }
-  td { padding: 8px 10px; border-bottom: 1px solid var(--line); }
-  td:first-child { white-space: nowrap; color: var(--amber); font-family: ui-monospace, monospace; }
-  footer { padding: 32px 0 48px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); }
-  .en { color: var(--muted); }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--tram-glass); color: var(--ink);
+    font: 17px/1.65 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
+  img { max-width: 100%; height: auto; display: block; }
+  .wrap { max-width: var(--wrap); margin: 0 auto; padding: 0 20px; }
+  .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+
+  /* --- Üst panel --- */
+  .nav { position: fixed; inset: 0 0 auto 0; z-index: 20; transition: background .3s, box-shadow .3s; }
+  .nav.solid { background: rgba(12,17,23,.92); backdrop-filter: blur(8px); box-shadow: 0 1px 0 var(--line); }
+  .nav .wrap { display: flex; align-items: center; gap: 24px; height: 68px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; text-decoration: none; letter-spacing: .2px; }
+  .brand img { width: 34px; height: 34px; border-radius: 8px; }
+  .nav ul { display: flex; gap: 22px; list-style: none; margin: 0 0 0 auto; padding: 0; }
+  .nav ul a { text-decoration: none; color: var(--ink); opacity: .82; font-weight: 500; font-size: 15px; }
+  .nav ul a:hover { opacity: 1; }
+  .btn { display: inline-flex; align-items: center; gap: 10px; padding: 14px 22px; border-radius: 999px; font-weight: 700;
+    text-decoration: none; transition: transform .15s, background .15s; border: 2px solid transparent; font-size: 16px; }
+  .btn:hover { transform: translateY(-2px); }
+  .btn-yellow { background: var(--tram-yellow); color: var(--tram-skirt); }
+  .btn-yellow:hover { background: #ffd61f; }
+  .btn-ghost { border-color: rgba(243,241,234,.5); color: var(--ink); }
+  .btn-ghost:hover { border-color: var(--ink); }
+  .btn-dark { background: var(--tram-skirt); color: var(--tram-yellow); }
+  .btn-dark:hover { background: #000; }
+  .nav .btn { padding: 9px 18px; font-size: 14px; }
+
+  /* --- Hero: böyük video fon --- */
+  .hero { position: relative; height: 100vh; min-height: 620px; overflow: hidden; display: flex; align-items: flex-end; }
+  .hero video, .hero .poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .hero::after { content: ""; position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(12,17,23,.55) 0%, rgba(12,17,23,0) 30%, rgba(12,17,23,.25) 55%, rgba(12,17,23,.96) 100%); }
+  .hero .wrap { position: relative; z-index: 2; padding-bottom: 90px; width: 100%; }
+  .sign { display: inline-flex; align-items: center; gap: 12px; background: #000; color: var(--tram-sign);
+    padding: 7px 14px; border-radius: 6px; font-size: 14px; letter-spacing: 2px; text-transform: uppercase;
+    box-shadow: inset 0 0 0 1px #2b2b2b, 0 0 18px rgba(255,157,26,.25); text-shadow: 0 0 6px rgba(255,157,26,.7); }
+  .sign b { color: var(--tram-skirt); background: var(--tram-sign); padding: 0 7px; border-radius: 3px; text-shadow: none; }
+  h1 { font-size: clamp(44px, 9vw, 112px); line-height: .95; font-weight: 900; letter-spacing: -2.5px; margin: 18px 0 14px; }
+  h1 .y { color: var(--tram-yellow); }
+  .lead { font-size: clamp(18px, 2.2vw, 23px); max-width: 640px; color: #e2e0d8; margin: 0 0 30px; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; }
+  .meta { margin-top: 18px; color: var(--muted); font-size: 14px; }
+
+  /* Tramvay boyası zolağı (sarı gövdə + tünd ətək) — bölmə ayırıcısı */
+  .livery { height: 22px; background: linear-gradient(180deg, var(--tram-yellow) 0 70%, var(--tram-skirt) 70% 100%); }
+
+  section { padding: 110px 0; }
+  .kicker { color: var(--tram-sign); font-size: 13px; letter-spacing: 3px; text-transform: uppercase; margin: 0 0 12px; }
+  h2 { font-size: clamp(32px, 5vw, 58px); line-height: 1.02; font-weight: 900; letter-spacing: -1.5px; margin: 0 0 22px; }
+  .sub { color: var(--muted); max-width: 720px; font-size: 19px; }
+
+  /* Dilemma */
+  .dilemma { display: grid; grid-template-columns: 1.05fr 1fr; gap: 56px; align-items: center; }
+  .dilemma img { border-radius: 18px; box-shadow: 0 30px 80px rgba(0,0,0,.55); }
+  .judges { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 28px; }
+  .judge { background: #12171e; border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+  .judge h4 { margin: 0 0 4px; font-size: 16px; }
+  .judge p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.5; }
+  .judge.u { border-top: 4px solid var(--tram-yellow); }
+  .judge.d { border-top: 4px solid var(--tram-roof); }
+
+  /* Ssenarilər: dayanacaq lövhələri */
+  .scen { background: var(--tram-skirt); }
+  .stops { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-top: 44px; }
+  .stop { background: #24272b; border-radius: 16px; overflow: hidden; border: 1px solid #33363b; transition: transform .2s; }
+  .stop:hover { transform: translateY(-6px); }
+  .stop img { aspect-ratio: 16/10; object-fit: cover; width: 100%; }
+  .stop .body { padding: 18px 20px 22px; }
+  .stop .no { display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 50%;
+    background: var(--tram-yellow); color: var(--tram-skirt); font-weight: 900; margin-bottom: 10px; }
+  .stop h3 { margin: 0 0 6px; font-size: 22px; }
+  .stop p { margin: 0; color: var(--muted); font-size: 15.5px; line-height: 1.55; }
+
+  /* Vaxt seçici */
+  .times { display: flex; gap: 8px; margin: 30px 0 22px; flex-wrap: wrap; }
+  .times button { font: inherit; font-weight: 700; cursor: pointer; border-radius: 999px; padding: 10px 20px;
+    border: 2px solid #3a3d42; background: transparent; color: var(--ink); }
+  .times button[aria-pressed="true"] { background: var(--tram-yellow); color: var(--tram-skirt); border-color: var(--tram-yellow); }
+  .stage { position: relative; border-radius: 20px; overflow: hidden; aspect-ratio: 16/9; box-shadow: 0 30px 90px rgba(0,0,0,.6); }
+  .stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .6s; }
+  .stage img.on { opacity: 1; }
+  .shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 14px; }
+  .shots a { border-radius: 12px; overflow: hidden; display: block; }
+  .shots img { transition: transform .4s; }
+  .shots a:hover img { transform: scale(1.04); }
+
+  /* Xüsusiyyətlər */
+  .feats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin-top: 40px; border-top: 1px solid var(--line); }
+  .feat { padding: 30px 26px 30px 0; border-bottom: 1px solid var(--line); }
+  .feat .k { font-size: 44px; font-weight: 900; color: var(--tram-yellow); letter-spacing: -1px; line-height: 1; }
+  .feat h4 { margin: 10px 0 6px; font-size: 18px; }
+  .feat p { margin: 0; color: var(--muted); font-size: 15.5px; }
+  .keys { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 36px; color: var(--muted); font-size: 15px; }
+  kbd { font-family: "JetBrains Mono", monospace; font-size: 13px; background: #1c2027; border: 1px solid #33373e;
+    border-bottom-width: 3px; border-radius: 6px; padding: 2px 8px; color: var(--ink); margin-right: 6px; }
+
+  /* Endir: tramvayın sarı gövdəsi */
+  .download { background: var(--tram-yellow); color: var(--tram-skirt); padding: 100px 0 90px; position: relative; }
+  .download::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 14px; background: var(--tram-skirt); }
+  .download h2 { color: var(--tram-skirt); }
+  .download .sub { color: #3b3418; }
+  .dl { display: grid; grid-template-columns: repeat(2, minmax(0, 360px)); gap: 16px; margin-top: 34px; }
+  .dl a { background: var(--tram-skirt); color: var(--ink); text-decoration: none; border-radius: 18px; padding: 22px 24px;
+    display: flex; flex-direction: column; gap: 4px; transition: transform .15s; }
+  .dl a:hover { transform: translateY(-3px); }
+  .dl strong { font-size: 22px; color: var(--tram-yellow); }
+  .dl span { color: var(--muted); font-size: 14px; }
+  .req { margin-top: 22px; font-size: 15px; color: #3b3418; }
+  .req a { font-weight: 700; }
+
+  footer { background: var(--tram-skirt); color: var(--muted); padding: 40px 0 50px; font-size: 14px; }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center; }
+  footer a { color: var(--ink); }
+  footer .sp { margin-left: auto; }
+
+  .reveal { opacity: 0; transform: translateY(24px); transition: opacity .8s, transform .8s; }
+  .reveal.in { opacity: 1; transform: none; }
+
+  @media (max-width: 980px) {
+    .stops { grid-template-columns: repeat(2, 1fr); }
+    .dilemma { grid-template-columns: 1fr; gap: 34px; }
+    .feats { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 720px) {
+    .nav ul { display: none; }
+    .nav .btn { margin-left: auto; }
+    section { padding: 76px 0; }
+    .stops, .feats, .judges { grid-template-columns: 1fr; }
+    .shots { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .dl { grid-template-columns: 1fr; }
+    .hero .wrap { padding-bottom: 60px; }
+    footer .sp { margin-left: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .reveal { opacity: 1; transform: none; transition: none; }
+    .hero video { display: none; }
+  }
 </style>
 </head>
 <body>
 
-<header class="hero">
+<nav class="nav" id="nav">
   <div class="wrap">
-    <h1>Tramvay Simulatoru</h1>
-    <p class="sub"><strong>Tramvay Problemi</strong> — klassik etik dilemmanı 3D-də özün yaşa. İdarəsiz tramvay 5 nəfərə doğru gedir. Qolu çəkəcəksən, yoxsa yox?</p>
-    <div class="btns">
-      <a class="btn primary" href="https://github.com/Alzur-Games/Tramvay-simulatoru/releases/latest/download/TramvayProblemi-v1.0-windows-x86_64.zip">Windows üçün endir</a>
-      <a class="btn primary" href="https://github.com/Alzur-Games/Tramvay-simulatoru/releases/latest/download/TramvayProblemi-v1.0-linux-x86_64.tar.gz">Linux üçün endir</a>
-      <a class="btn" href="https://github.com/Alzur-Games/Tramvay-simulatoru">GitHub layihəsi</a>
+    <a class="brand" href="#"><img src="icon.png" alt="" width="34" height="34">Tramvay Problemi</a>
+    <ul>
+      <li><a href="#dilemma">Oyun</a></li>
+      <li><a href="#ssenariler">Ssenarilər</a></li>
+      <li><a href="#goruntuler">Görüntülər</a></li>
+      <li><a href="https://github.com/Alzur-Games/Tramvay-simulatoru">GitHub</a></li>
+    </ul>
+    <a class="btn btn-yellow" href="#endir">Endir</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <img class="poster" src="video/fon-poster.jpg" alt="" aria-hidden="true">
+  <video autoplay muted loop playsinline preload="auto" poster="video/fon-poster.jpg" aria-hidden="true">
+    <source src="video/fon.mp4" type="video/mp4">
+  </video>
+  <div class="wrap">
+    <span class="sign mono"><b>1</b>XƏTT · ETİK SEÇİM SİMULYATORU</span>
+    <h1>Tramvay<br><span class="y">Simulatoru</span></h1>
+    <p class="lead"><strong>Tramvay Problemi</strong> — idarəsiz tramvay 5 nəfərə doğru gedir. Qol sənin əlindədir. Bir neçə saniyən var.</p>
+    <div class="cta">
+      <a class="btn btn-yellow" href="#endir">Pulsuz endir</a>
+      <a class="btn btn-ghost" href="https://github.com/Alzur-Games/Tramvay-simulatoru">GitHub-da bax</a>
     </div>
+    <p class="meta">Windows · Linux · Pulsuz və açıq mənbə (GPL-3.0)</p>
   </div>
 </header>
+<div class="livery" aria-hidden="true"></div>
 
 <main>
-<section>
-  <div class="wrap">
-    <h2>Bu nədir?</h2>
-    <p>Tramvay simulatoru (tramvay simulyatoru) fəlsəfədəki məşhur <strong>tramvay problemini</strong> interaktiv 3D oyuna çevirir. Hər ssenaridə qərarı sən verirsən, vaxt məhduddur. Qərardan sonra iki süni intellekt hakimi — <strong>Utilitar</strong> və <strong>Deontoloji</strong> — sənin seçimini qiymətləndirir və hansı əxlaqi nəzəriyyəyə uyğun gəldiyini göstərir.</p>
-    <p class="en"><em>Tramvay Problemi is a free 3D trolley problem simulator made with Godot 4 and Blender. Interface language: Azerbaijani. Free and open source (GPL-3.0).</em></p>
+<section id="dilemma">
+  <div class="wrap dilemma">
+    <div class="reveal">
+      <p class="kicker mono">Oyun haqqında</p>
+      <h2>Qolu çəkəcəksən, yoxsa yox?</h2>
+      <p class="sub">Tramvay simulatoru fəlsəfənin məşhur <strong>tramvay problemini</strong> interaktiv 3D oyuna çevirir. Hər ssenaridə qərarı sən verirsən, vaxt isə gedir. Seçimindən sonra iki süni intellekt hakimi onu öz əxlaqi nəzəriyyəsinə görə qiymətləndirir.</p>
+      <div class="judges">
+        <div class="judge u"><h4>Utilitar Sİ</h4><p>Ən çox insanı xilas edən qərar düzgündür.</p></div>
+        <div class="judge d"><h4>Deontoloji Sİ</h4><p>İnsanı xilas vasitəsinə çevirmək yolverilməzdir.</p></div>
+      </div>
+    </div>
+    <img class="reveal" src="screenshots/30-dovre-netice-gunduz.jpg" alt="Tramvay simulatoru — nəticə ekranı və süni intellekt hakimləri" loading="lazy" width="1280" height="720">
   </div>
 </section>
 
-<section>
+<section id="ssenariler" class="scen">
   <div class="wrap">
-    <h2>4 ssenari</h2>
-    <div class="grid">
-      <div class="card"><h3><span class="n">1</span>Qol</h3>Qolu çəksən, tramvay 5 nəfərin yerinə 1 nəfərin olduğu yola keçir.</div>
-      <div class="card"><h3><span class="n">2</span>Körpü</h3>Körpüdəki iri bədənli adamı itələsən, tramvay dayanır.</div>
-      <div class="card"><h3><span class="n">3</span>Dövrə</h3>Dövrə yolda tramvayı 1 nəfərin bədəni saxlayır.</div>
-      <div class="card"><h3><span class="n">4</span>Günahkar adam</h3>Körpüdəki adam 5 nəfəri yola bağlayan günahkardır.</div>
+    <p class="kicker mono">4 dayanacaq</p>
+    <h2>Dörd ssenari, dörd dilemma</h2>
+    <p class="sub">Hər ssenari klassik tramvay probleminin bir variantıdır. Fərq kiçik görünür, amma hakimlərin hökmü dəyişir.</p>
+    <div class="stops">
+      <article class="stop reveal"><img src="screenshots/10-qol-gunduz.jpg" alt="Qol ssenarisi" loading="lazy" width="1280" height="720"><div class="body"><span class="no">1</span><h3>Qol</h3><p>Qolu çəksən, tramvay 5 nəfərin yerinə 1 nəfərin olduğu yola keçir.</p></div></article>
+      <article class="stop reveal"><img src="screenshots/20-korpu-gun-batimi.jpg" alt="Körpü ssenarisi" loading="lazy" width="1280" height="720"><div class="body"><span class="no">2</span><h3>Körpü</h3><p>Körpüdəki iri bədənli adamı itələsən, tramvay dayanır.</p></div></article>
+      <article class="stop reveal"><img src="screenshots/31-dovre-gece.jpg" alt="Dövrə ssenarisi" loading="lazy" width="1280" height="720"><div class="body"><span class="no">3</span><h3>Dövrə</h3><p>Dövrə yolda tramvayı 1 nəfərin bədəni saxlayır.</p></div></article>
+      <article class="stop reveal"><img src="screenshots/40-gunahkar-gece.jpg" alt="Günahkar adam ssenarisi" loading="lazy" width="1280" height="720"><div class="body"><span class="no">4</span><h3>Günahkar adam</h3><p>Körpüdəki adam 5 nəfəri yola bağlayan günahkardır.</p></div></article>
     </div>
   </div>
 </section>
 
-<section>
+<section id="goruntuler">
   <div class="wrap">
-    <h2>Görüntülər</h2>
+    <p class="kicker mono">Gündüz · Gün batımı · Gecə</p>
+    <h2>Eyni küçə, üç fərqli vaxt</h2>
+    <div class="times" role="group" aria-label="Vaxt seçimi">
+      <button type="button" data-i="0" aria-pressed="false">Gündüz</button>
+      <button type="button" data-i="1" aria-pressed="true">Gün batımı</button>
+      <button type="button" data-i="2" aria-pressed="false">Gecə</button>
+    </div>
+    <div class="stage reveal">
+      <img src="screenshots/10-qol-gunduz.jpg" alt="Tramvay simulatoru — gündüz" width="1280" height="720" loading="lazy">
+      <img class="on" src="screenshots/11-qol-gun-batimi.jpg" alt="Tramvay simulatoru — gün batımı" width="1280" height="720" loading="lazy">
+      <img src="screenshots/12-qol-gece.jpg" alt="Tramvay simulatoru — gecə" width="1280" height="720" loading="lazy">
+    </div>
     <div class="shots">
-      <figure><img src="screenshots/10-qol-gunduz.jpg" alt="Tramvay simulatoru — Qol ssenarisi, gündüz" loading="lazy" width="1280" height="720"><figcaption>Qol — gündüz</figcaption></figure>
-      <figure><img src="screenshots/11-qol-gun-batimi.jpg" alt="Tramvay simulatoru — Qol ssenarisi, gün batımı" loading="lazy" width="1280" height="720"><figcaption>Qol — gün batımı</figcaption></figure>
-      <figure><img src="screenshots/12-qol-gece.jpg" alt="Tramvay simulatoru — Qol ssenarisi, gecə" loading="lazy" width="1280" height="720"><figcaption>Qol — gecə</figcaption></figure>
-      <figure><img src="screenshots/20-korpu-gun-batimi.jpg" alt="Tramvay problemi — körpü ssenarisi, birinci şəxs" loading="lazy" width="1280" height="720"><figcaption>Körpü — körpüdən birinci şəxs</figcaption></figure>
-      <figure><img src="screenshots/30-dovre-netice-gunduz.jpg" alt="Tramvay problemi — nəticə və süni intellekt hakimləri" loading="lazy" width="1280" height="720"><figcaption>Dövrə — nəticə və Sİ hakimləri</figcaption></figure>
-      <figure><img src="screenshots/40-gunahkar-gece.jpg" alt="Tramvay problemi — günahkar adam ssenarisi, gecə" loading="lazy" width="1280" height="720"><figcaption>Günahkar adam — gecə</figcaption></figure>
+      <a href="screenshots/02-menyu-gunduz.jpg"><img src="screenshots/02-menyu-gunduz.jpg" alt="Ana ekran — gündüz" loading="lazy" width="1280" height="720"></a>
+      <a href="screenshots/21-korpu-netice-gunduz.jpg"><img src="screenshots/21-korpu-netice-gunduz.jpg" alt="Körpü — nəticə" loading="lazy" width="1280" height="720"></a>
+      <a href="screenshots/04-ayarlar.jpg"><img src="screenshots/04-ayarlar.jpg" alt="Ayarlar" loading="lazy" width="1280" height="720"></a>
     </div>
   </div>
 </section>
 
-<section>
+<section style="padding-top:20px">
   <div class="wrap">
-    <h2>Xüsusiyyətlər</h2>
-    <ul>
-      <li>3 vaxt: gündüz, gün batımı, gecə</li>
-      <li>2 keyfiyyət: Yüksək (3D 1080p) və Aşağı (3D 720p, zəif kompüterlər üçün)</li>
-      <li>Tam ekran, çərçivəsiz və pəncərə rejimləri; fərqli ekran nisbətlərinə uyğun interfeys</li>
-      <li>Fiziki ragdoll, real səslər, Bakı bulvarını xatırladan şəhər</li>
-      <li>Pulsuz və açıq mənbəli (GPL-3.0)</li>
-    </ul>
-    <h2>İdarəetmə</h2>
-    <table>
-      <tr><td>1–4</td><td>ssenari seçimi</td></tr>
-      <tr><td>ENTER</td><td>başla / yenidən</td></tr>
-      <tr><td>SPACE</td><td>qərar (qolu çək / adamı itələ)</td></tr>
-      <tr><td>F2</td><td>ayarlar</td></tr>
-      <tr><td>F11</td><td>tam ekran ↔ pəncərə</td></tr>
-      <tr><td>ESC</td><td>çıxış</td></tr>
-    </table>
-    <p>Tələblər: 64-bit Windows 10+ (DirectX 12 və ya Vulkan dəstəkli videokart) və ya Linux (Vulkan dəstəkli videokart).</p>
+    <p class="kicker mono">Xüsusiyyətlər</p>
+    <h2>Kiçik, amma diqqətlə qurulub</h2>
+    <div class="feats">
+      <div class="feat reveal"><div class="k">4</div><h4>Ssenari</h4><p>Qol, Körpü, Dövrə və Günahkar adam.</p></div>
+      <div class="feat reveal"><div class="k">3</div><h4>Vaxt</h4><p>Gündüz, gün batımı və gecə — işıqlar, kölgələr, pəncərələr dəyişir.</p></div>
+      <div class="feat reveal"><div class="k">2</div><h4>Sİ hakimi</h4><p>Utilitar və Deontoloji baxışla qərarının təhlili.</p></div>
+      <div class="feat reveal"><div class="k">1080p</div><h4>Yüksək keyfiyyət</h4><p>Qlobal işıqlandırma, əkslər, həcmli duman.</p></div>
+      <div class="feat reveal"><div class="k">720p</div><h4>Aşağı keyfiyyət</h4><p>Zəif kompüterlərdə də rəvan işləyir.</p></div>
+      <div class="feat reveal"><div class="k">GPL</div><h4>Açıq mənbə</h4><p>Kod və asset-lər GitHub-da, Godot 4 və Blender ilə.</p></div>
+    </div>
+    <div class="keys">
+      <span><kbd>1–4</kbd>ssenari</span><span><kbd>ENTER</kbd>başla</span><span><kbd>SPACE</kbd>qərar</span>
+      <span><kbd>F2</kbd>ayarlar</span><span><kbd>F11</kbd>tam ekran</span><span><kbd>ESC</kbd>çıxış</span>
+    </div>
+  </div>
+</section>
+
+<section id="endir" class="download">
+  <div class="wrap">
+    <p class="kicker mono" style="color:#5a4800">Versiya 1.0</p>
+    <h2>Pulsuz endir və oyna</h2>
+    <p class="sub">Quraşdırma lazım deyil: arxivi aç və oyunu işə sal.</p>
+    <div class="dl">
+      <a href="https://github.com/Alzur-Games/Tramvay-simulatoru/releases/latest/download/TramvayProblemi-v1.0-windows-x86_64.zip"><strong>Windows</strong><span>.zip · ~166 MB · Windows 10/11, 64-bit</span></a>
+      <a href="https://github.com/Alzur-Games/Tramvay-simulatoru/releases/latest/download/TramvayProblemi-v1.0-linux-x86_64.tar.gz"><strong>Linux</strong><span>.tar.gz · ~159 MB · x86_64</span></a>
+    </div>
+    <p class="req">Tələblər: 64-bit Windows 10+ (DirectX 12 və ya Vulkan dəstəkli videokart) və ya Linux (Vulkan dəstəkli videokart). Windows ilk açılışda "Windows qorudu" desə: <em>Ətraflı məlumat → Hər halda işə sal</em>. Bütün versiyalar: <a href="https://github.com/Alzur-Games/Tramvay-simulatoru/releases">Releases</a>.</p>
   </div>
 </section>
 </main>
 
 <footer>
   <div class="wrap">
-    Tramvay Simulatoru — Tramvay Problemi · <a href="https://github.com/Alzur-Games">Alzur-Games</a> ·
-    <a href="https://github.com/Alzur-Games/Tramvay-simulatoru">Mənbə kodu (GitHub)</a> ·
-    <a href="https://github.com/Alzur-Games/Tramvay-simulatoru/releases">Bütün versiyalar</a>
+    <span><strong style="color:var(--tram-yellow)">Tramvay Simulatoru</strong> — Tramvay Problemi</span>
+    <a href="https://github.com/Alzur-Games/Tramvay-simulatoru">Mənbə kodu</a>
+    <a href="https://github.com/Alzur-Games">Alzur-Games</a>
+    <span class="sp">Godot 4 · Blender · GPL-3.0</span>
   </div>
 </footer>
 
+<script>
+  // Üst panel: video üzərindən keçəndən sonra tünd fon
+  const nav = document.getElementById('nav');
+  const onScroll = () => nav.classList.toggle('solid', window.scrollY > 40);
+  addEventListener('scroll', onScroll, { passive: true }); onScroll();
+
+  // Vaxt seçici
+  const btns = document.querySelectorAll('.times button');
+  const imgs = document.querySelectorAll('.stage img');
+  btns.forEach(b => b.addEventListener('click', () => {
+    btns.forEach(x => x.setAttribute('aria-pressed', x === b));
+    imgs.forEach((im, i) => im.classList.toggle('on', i == b.dataset.i));
+  }));
+
+  // Görünəndə yumşaq çıxış
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+  }), { threshold: 0.12 }) : null;
+  document.querySelectorAll('.reveal').forEach(el => io ? io.observe(el) : el.classList.add('in'));
+</script>
 </body>
 </html>
