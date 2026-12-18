@@ -47,6 +47,8 @@ func _ready() -> void:
 		_fit_window.call_deferred()
 	_apply_render_scale.call_deferred()
 	_log_gpu.call_deferred()
+	if OS.get_cmdline_user_args().has("--diag"):   # diaqnostika panelini açılışda göstər
+		_toggle_diag.call_deferred()
 
 
 ## Açılış: böyüdülmüş (maximized) pəncərə — əməliyyat sistemi onu istənilən ekrana, miqyasa (DPI) və
@@ -108,10 +110,73 @@ func _log_gpu() -> void:
 		"HIGH" if is_high() else "LOW", RenderingServer.get_current_rendering_method(), str(DisplayServer.screen_get_size())])
 
 
+# ---------- F3: diaqnostika paneli (2026-12-18) ----------
+# Zəif kompüterlərdəki donma/görüntü problemlərini şəkillə araşdırmaq üçün: FPS, ən pis kadr, video yaddaş,
+# videokart, qrafika rejimi, pəncərə/ekran ölçüsü və miqyas. F3 ilə açılıb-bağlanır.
+var _diag: Label
+var _diag_layer: CanvasLayer
+var _diag_t := 0.0
+var _diag_frames := 0
+var _diag_worst := 0.0
+
+
+func _toggle_diag() -> void:
+	if _diag_layer == null:
+		_diag_layer = CanvasLayer.new()
+		_diag_layer.layer = 100
+		add_child(_diag_layer)
+		var bg := PanelContainer.new()
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0, 0, 0, 0.75)
+		sb.set_content_margin_all(12)
+		bg.add_theme_stylebox_override("panel", sb)
+		bg.position = Vector2(20, 120)
+		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_diag_layer.add_child(bg)
+		_diag = Label.new()
+		_diag.add_theme_font_size_override("font_size", 22)
+		_diag.add_theme_color_override("font_color", Color("#ffe066"))
+		bg.add_child(_diag)
+		_diag_layer.visible = false
+	_diag_layer.visible = not _diag_layer.visible
+	_diag_t = 0.0
+	_diag_frames = 0
+	_diag_worst = 0.0
+
+
+func _process(delta: float) -> void:
+	if _diag_layer == null or not _diag_layer.visible:
+		return
+	_diag_frames += 1
+	_diag_worst = maxf(_diag_worst, delta)
+	_diag_t += delta
+	if _diag_t < 1.0:
+		return
+	var win := get_window()
+	var scr := DisplayServer.window_get_current_screen()
+	_diag.text = "FPS: %d   ən pis kadr: %d ms\nVideo yaddaş: %d MB   tekstur: %d MB\nDraw: %d   obyekt: %d\n%s\nRejim: %s   keyfiyyət: %s   3D: %s\nPəncərə: %s  mod=%d   ekran: %s  miqyas: %.2f  dpi: %d" % [
+		roundi(_diag_frames / _diag_t), roundi(_diag_worst * 1000.0),
+		int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0),
+		int(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0),
+		int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
+		int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)),
+		RenderingServer.get_video_adapter_name(), RenderingServer.get_current_rendering_method(),
+		"HIGH" if is_high() else "LOW", str(render_size()),
+		str(win.size), int(win.mode), str(DisplayServer.screen_get_size(scr)),
+		DisplayServer.screen_get_scale(scr), DisplayServer.screen_get_dpi(scr)]
+	_diag_t = 0.0
+	_diag_frames = 0
+	_diag_worst = 0.0
+
+
 ## F11 və Alt+Enter: tam ekran <-> pəncərə. _input-da tutulur ki, Alt+Enter "start" (ENTER) hadisəsinə çatmasın.
 func _input(event: InputEvent) -> void:
 	var k := event as InputEventKey
 	if k == null or not k.pressed or k.echo:
+		return
+	if k.physical_keycode == KEY_F3:
+		_toggle_diag()
+		get_viewport().set_input_as_handled()
 		return
 	if k.physical_keycode == KEY_F11 or (k.physical_keycode == KEY_ENTER and k.alt_pressed):
 		set_display(Display.WINDOW if display != Display.WINDOW else Display.FULLSCREEN)
@@ -145,7 +210,8 @@ func _apply_render_scale() -> void:
 	var h := float(maxi(vp.size.y, 1))
 	var s := clampf(float(RENDER_HEIGHT[int(quality)]) / h, 0.25, 1.0)
 	vp.scaling_3d_scale = s
-	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if s < 0.999 else Viewport.SCALING_3D_MODE_BILINEAR
+	# Uyğunluq (OpenGL) rejimində FSR yoxdur — orada həmişə bilinear
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if (s < 0.999 and not is_compat()) else Viewport.SCALING_3D_MODE_BILINEAR
 
 
 ## Hal-hazırkı 3D çəkiliş ölçüsü (diaqnostika / perf jurnalı üçün).
