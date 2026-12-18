@@ -9,11 +9,17 @@ Klassik "tramvay problemi" əxlaqi dilemmasının pulsuz 3D simulyatoru (tramvay
 ![Ana ekran — gün batımı](docs/screenshots/01-menyu-gun-batimi.jpg)
 
 ## Endir və oyna
-[Releases](https://github.com/Alzur-Games/Tramvay-simulatoru/releases) səhifəsindən öz sisteminə uyğun faylı endir:
-- **Windows:** `TramvayProblemi-v1.0-windows-x86_64.zip` — aç və `TramvayProblemi.exe`-ni işə sal.
-- **Linux:** `TramvayProblemi-v1.0-linux-x86_64.tar.gz` — aç (`tar xzf ...`) və `TramvayProblemi.x86_64`-ü işə sal.
+[Releases](https://github.com/Alzur-Games/Tramvay-simulatoru/releases/latest) səhifəsindən öz sisteminə uyğun faylı endir:
 
-Sistem tələbləri: 64-bit Windows 10+ (DirectX 12 və ya Vulkan dəstəkli videokart) və ya Linux (Vulkan dəstəkli videokart). Oyun tam ekranda açılır (`F11` — pəncərə rejimi); `F2` ayarları açır.
+| Sistem | Fayl | Quraşdırma |
+|---|---|---|
+| Windows 10/11 | `TramvayProblemi-v1.0.1-windows-setup.exe` | İşə sal və addımları izlə. Start menyusunda və iş masasında qısayol yaranır; "Proqramlar" siyahısından silinir. |
+| Ubuntu / Mint / Debian | `tramvay-problemi_1.0.1_amd64.deb` | İki klik, və ya `sudo apt install ./tramvay-problemi_1.0.1_amd64.deb` |
+| Arch / CachyOS / Manjaro | `tramvay-problemi-1.0.1-1-x86_64.pkg.tar.zst` | `sudo pacman -U tramvay-problemi-1.0.1-1-x86_64.pkg.tar.zst` |
+| Digər Linux | `TramvayProblemi-v1.0.1-linux-x86_64.tar.gz` | Aç və `./install.sh` (root lazım deyil). Silmək: `~/.local/share/tramvay-problemi/uninstall.sh --uninstall` |
+| Windows (portativ) | `TramvayProblemi-v1.0.1-windows-x86_64.zip` | Quraşdırmadan: aç və `TramvayProblemi.exe`-ni işə sal. |
+
+Sistem tələbləri: 64-bit Windows 10+ (Vulkan və ya DirectX 12 dəstəkli videokart) və ya Linux (Vulkan dəstəkli videokart). Oyun tam ekranda açılır (`F11` — pəncərə rejimi); `F2` ayarları açır.
 
 ## Ssenarilər
 1. **Qol** — qolu çəksən, tramvay 5 nəfərin yerinə 1 nəfərin olduğu yola keçir.

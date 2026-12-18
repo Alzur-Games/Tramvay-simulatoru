@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Tramvay Problemi
+GenericName=Trolley Problem Simulator
+Comment=Tramvay simulyatoru — 3D etik seçim oyunu
+Exec=/opt/tramvay-problemi/TramvayProblemi.x86_64
+Path=/opt/tramvay-problemi
+Icon=tramvay-problemi
+Terminal=false
+Categories=Game;Simulation;
+Keywords=tramvay;trolley;simulator;

@@ -160,7 +160,7 @@
   .download::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 14px; background: var(--tram-skirt); }
   .download h2 { color: var(--tram-skirt); }
   .download .sub { color: #3b3418; }
-  .dl { display: grid; grid-template-columns: repeat(2, minmax(0, 360px)); gap: 16px; margin-top: 34px; }
+  .dl { display: grid; grid-template-columns: repeat(2, minmax(0, 420px)); gap: 16px; margin-top: 34px; }
   .dl a { background: var(--tram-skirt); color: var(--ink); text-decoration: none; border-radius: 18px; padding: 22px 24px;
     display: flex; flex-direction: column; gap: 4px; transition: transform .15s; }
   .dl a:hover { transform: translateY(-3px); }
@@ -305,14 +305,17 @@
 
 <section id="endir" class="download">
   <div class="wrap">
-    <p class="kicker mono" style="color:#5a4800">Versiya 1.0</p>
+    <p class="kicker mono" style="color:#5a4800">Versiya 1.0.1</p>
     <h2>Pulsuz endir və oyna</h2>
-    <p class="sub">Quraşdırma lazım deyil: arxivi aç və oyunu işə sal.</p>
+    <p class="sub">Sisteminə uyğun quraşdırıcını seç: oyun menyuda və iş masasında görünəcək.</p>
     <div class="dl">
-      <a href="https://github.com/Alzur-Games/Tramvay-simulatoru/releases/latest/download/TramvayProblemi-v1.0-windows-x86_64.zip"><strong>Windows</strong><span>.zip · ~166 MB · Windows 10/11, 64-bit</span></a>
-      <a href="https://github.com/Alzur-Games/Tramvay-simulatoru/releases/latest/download/TramvayProblemi-v1.0-linux-x86_64.tar.gz"><strong>Linux</strong><span>.tar.gz · ~159 MB · x86_64</span></a>
+      <a href="https://github.com/Alzur-Games/Tramvay-simulatoru/releases/latest/download/TramvayProblemi-v1.0.1-windows-setup.exe"><strong>Windows</strong><span>Quraşdırıcı (Setup.exe) · Windows 10/11, 64-bit</span></a>
+      <a href="https://github.com/Alzur-Games/Tramvay-simulatoru/releases/latest/download/tramvay-problemi_1.0.1_amd64.deb"><strong>Ubuntu / Mint / Debian</strong><span>.deb paketi · iki kliklə quraşdırılır</span></a>
+      <a href="https://github.com/Alzur-Games/Tramvay-simulatoru/releases/latest/download/tramvay-problemi-1.0.1-1-x86_64.pkg.tar.zst"><strong>Arch / CachyOS / Manjaro</strong><span>.pkg.tar.zst · sudo pacman -U ...</span></a>
+      <a href="https://github.com/Alzur-Games/Tramvay-simulatoru/releases/latest/download/TramvayProblemi-v1.0.1-linux-x86_64.tar.gz"><strong>Digər Linux</strong><span>.tar.gz · içindəki ./install.sh ilə quraşdır</span></a>
     </div>
-    <p class="req">Tələblər: 64-bit Windows 10+ (DirectX 12 və ya Vulkan dəstəkli videokart) və ya Linux (Vulkan dəstəkli videokart). Windows ilk açılışda "Windows qorudu" desə: <em>Ətraflı məlumat → Hər halda işə sal</em>. Bütün versiyalar: <a href="https://github.com/Alzur-Games/Tramvay-simulatoru/releases">Releases</a>.</p>
+    <p class="req">Quraşdırmadan oynamaq üçün: <a href="https://github.com/Alzur-Games/Tramvay-simulatoru/releases/latest/download/TramvayProblemi-v1.0.1-windows-x86_64.zip">Windows portativ .zip</a>.</p>
+    <p class="req">Tələblər: 64-bit Windows 10+ (Vulkan və ya DirectX 12 dəstəkli videokart) və ya Linux (Vulkan dəstəkli videokart). Windows ilk açılışda "Windows qorudu" desə: <em>Ətraflı məlumat → Hər halda işə sal</em>. Bütün versiyalar: <a href="https://github.com/Alzur-Games/Tramvay-simulatoru/releases">Releases</a>.</p>
   </div>
 </section>
 </main>
