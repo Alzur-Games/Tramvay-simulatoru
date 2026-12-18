@@ -2,7 +2,7 @@
 # Linux paketlərini yığır: .deb, .pkg.tar.zst (Arch) və install.sh-li .tar.gz,
 # həmçinin portativ Windows .zip. Əvvəlcə Godot ilə export edin (builds/linux, builds/windows).
 set -euo pipefail
-VER="${VER:-1.0.2}"
+VER="${VER:-1.0.3}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PKG="$ROOT/packaging"
 B="$ROOT/builds"

@@ -3,7 +3,7 @@
 ;   iscc /DAppVersion=1.0.1 /DSrcDir=<exe və pck olan qovluq> installer.iss
 
 #ifndef AppVersion
-  #define AppVersion "1.0.2"
+  #define AppVersion "1.0.3"
 #endif
 #ifndef SrcDir
   #define SrcDir "game"

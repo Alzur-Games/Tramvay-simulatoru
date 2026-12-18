@@ -25,8 +25,12 @@ var master_volume: float = 1.0
 ## 2026-12-18: oyun həmişə pəncərə rejimində açılır (Ayarlardakı "Ekran" sırası çıxarıldı; istifadəçi qərarı).
 ## F11 / Alt+Enter yalnız bu sessiya üçün tam ekrana keçirir, yadda saxlanılmır.
 var display: Display = Display.WINDOW
-## Pəncərə ekranın istifadə olunan sahəsinin bu hissəsini tutur (16:9, ortada).
-const WINDOW_FILL := 0.85
+## Qrafika rejimi (2026-12-18): "forward_plus" (Standart, Vulkan/D3D12) və ya "gl_compatibility" (Uyğunluq, OpenGL).
+## Intel/inteqrasiya olunmuş videokartlarda Windows Vulkan sürücüsü şəkli korlayırdı (ağ, solğun) — onlarda avtomatik Uyğunluq.
+## Boşdursa: ilk açılışda videokarta görə seçilir və yadda saxlanılır. Dəyişiklik oyunu yenidən başladır.
+const RENDERERS := ["forward_plus", "gl_compatibility"]
+var renderer: String = ""
+const RESTART_FLAG := "--tp-restarted"
 
 
 func _ready() -> void:
@@ -38,38 +42,70 @@ func _ready() -> void:
 	# Redaktordan işə salınanda saxlanılmış rejim tətbiq olunmur (test pəncərəsi / ölçmələr dəyişməsin);
 	# export olunmuş oyunda dərhal tətbiq olunur. Ayarlar paneli və F11 hər yerdə işləyir.
 	if not OS.has_feature("editor"):
+		if _ensure_renderer():
+			return   # yenidən başladılır
 		_fit_window.call_deferred()
 	_apply_render_scale.call_deferred()
 	_log_gpu.call_deferred()
 
 
-## İlk açılış ölçüsü: ekrana sığan ən böyük 16:9 pəncərə (istifadə sahəsinin 85 %-i), ortada.
-## Kiçik ekranlarda (1366x768, 1280x1024 və s.) pəncərə ekrandan kənara çıxmır.
+## Açılış: böyüdülmüş (maximized) pəncərə — əməliyyat sistemi onu istənilən ekrana, miqyasa (DPI) və
+## tapşırıq panelinə görə özü sığdırır. (Əl ilə ölçü/mövqe hesablamaq Windows-da pəncərəni kənara çıxarırdı.)
 func _fit_window() -> void:
 	var win := get_window()
-	win.mode = Window.MODE_WINDOWED
-	win.borderless = false
-	var scr := DisplayServer.window_get_current_screen()
-	var area := DisplayServer.screen_get_usable_rect(scr)
-	var w := int(area.size.x * WINDOW_FILL)
-	var h := int(area.size.y * WINDOW_FILL)
-	if w * 9 > h * 16:
-		w = h * 16 / 9
-	else:
-		h = w * 9 / 16
-	var sz := Vector2i(maxi(w, mini(MIN_WINDOW.x, area.size.x)), maxi(h, mini(MIN_WINDOW.y, area.size.y)))
+	var area := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen())
 	win.min_size = Vector2i(mini(MIN_WINDOW.x, area.size.x), mini(MIN_WINDOW.y, area.size.y))
-	win.size = sz
-	win.position = area.position + (area.size - sz) / 2
+	win.borderless = false
+	win.mode = Window.MODE_MAXIMIZED
 	_apply_render_scale.call_deferred()
+
+
+## Saxlanılmış/avtomatik qrafika rejimi indikindən fərqlidirsə, oyunu o rejimdə yenidən başladır. true = restart gedir.
+func _ensure_renderer() -> bool:
+	var args := OS.get_cmdline_args()
+	if args.has("--rendering-method") or args.has("--rendering-driver") or OS.get_cmdline_user_args().has(RESTART_FLAG):
+		return false   # istifadəçi əl ilə seçib və ya artıq bir dəfə yenidən başladılıb (dövrə olmasın)
+	if renderer == "":
+		renderer = _auto_renderer()
+		save_settings()
+	if renderer == RenderingServer.get_current_rendering_method():
+		return false
+	_restart_with(renderer)
+	return true
+
+
+func _auto_renderer() -> String:
+	var vendor := RenderingServer.get_video_adapter_vendor().to_lower()
+	var integrated := RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU
+	return "gl_compatibility" if (integrated or vendor.contains("intel")) else "forward_plus"
+
+
+func _restart_with(method: String) -> void:
+	OS.set_restart_on_exit(true, PackedStringArray(["--rendering-method", method, "--", RESTART_FLAG]))
+	get_tree().quit.call_deferred()
+
+
+## Ayarlar: qrafika rejimini dəyiş (oyun yenidən başlayır).
+func set_renderer(method: String) -> void:
+	if not RENDERERS.has(method) or method == RenderingServer.get_current_rendering_method():
+		return
+	renderer = method
+	save_settings()
+	if OS.has_feature("editor"):
+		return   # redaktordan işə salınıbsa yenidən başlatmırıq
+	_restart_with(method)
+
+
+func is_compat() -> bool:
+	return RenderingServer.get_current_rendering_method() == "gl_compatibility"
 
 
 ## Jurnal üçün: videokart, sürücü və seçilmiş keyfiyyət (Windows problemlərini araşdırmaq üçün).
 func _log_gpu() -> void:
-	print("[GPU] %s | %s | tip=%d | sürücü=%s | keyfiyyət=%s | ekran=%s" % [
+	print("[GPU] %s | %s | tip=%d | sürücü=%s | keyfiyyət=%s | rejim=%s | ekran=%s" % [
 		RenderingServer.get_video_adapter_vendor(), RenderingServer.get_video_adapter_name(),
 		int(RenderingServer.get_video_adapter_type()), RenderingServer.get_video_adapter_api_version(),
-		"HIGH" if is_high() else "LOW", str(DisplayServer.screen_get_size())])
+		"HIGH" if is_high() else "LOW", RenderingServer.get_current_rendering_method(), str(DisplayServer.screen_get_size())])
 
 
 ## F11 və Alt+Enter: tam ekran <-> pəncərə. _input-da tutulur ki, Alt+Enter "start" (ENTER) hadisəsinə çatmasın.
@@ -98,7 +134,7 @@ func _apply_display() -> void:
 			var was_full := win.mode == Window.MODE_FULLSCREEN or win.mode == Window.MODE_EXCLUSIVE_FULLSCREEN
 			win.mode = Window.MODE_WINDOWED
 			win.borderless = false
-			if was_full:   # tam ekrandan çıxanda ekran ölçüsündə qalmasın
+			if was_full:
 				_fit_window()
 	_apply_render_scale.call_deferred()
 
@@ -155,6 +191,7 @@ func save_settings() -> void:
 	cfg.set_value("game", "quality", int(quality))
 	cfg.set_value("game", "graphic_content", graphic_content)
 	cfg.set_value("game", "master_volume", master_volume)
+	cfg.set_value("game", "renderer", renderer)
 	cfg.save(SAVE_PATH)
 
 
@@ -169,4 +206,5 @@ func load_settings() -> void:
 	quality = int(cfg.get_value("game", "quality", int(quality))) as Quality
 	graphic_content = bool(cfg.get_value("game", "graphic_content", graphic_content))
 	master_volume = float(cfg.get_value("game", "master_volume", master_volume))
+	renderer = str(cfg.get_value("game", "renderer", renderer))
 	AudioServer.set_bus_volume_db(0, linear_to_db(master_volume))

@@ -1,6 +1,6 @@
 # Arch / CachyOS / Manjaro paketi. build_linux.sh tərəfindən işə salınır.
 pkgname=tramvay-problemi
-pkgver=1.0.2
+pkgver=1.0.3
 pkgrel=1
 pkgdesc="Tramvay Problemi — 3D trolley problem (tramvay problemi) simulyatoru"
 arch=('x86_64')

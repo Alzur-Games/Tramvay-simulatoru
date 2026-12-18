@@ -13,13 +13,13 @@ Klassik "tramvay problemi" əxlaqi dilemmasının pulsuz 3D simulyatoru (tramvay
 
 | Sistem | Fayl | Quraşdırma |
 |---|---|---|
-| Windows 10/11 | `TramvayProblemi-v1.0.2-windows-setup.exe` | İşə sal və addımları izlə. Start menyusunda və iş masasında qısayol yaranır; "Proqramlar" siyahısından silinir. |
-| Ubuntu / Mint / Debian | `tramvay-problemi_1.0.2_amd64.deb` | İki klik, və ya `sudo apt install ./tramvay-problemi_1.0.2_amd64.deb` |
-| Arch / CachyOS / Manjaro | `tramvay-problemi-1.0.2-1-x86_64.pkg.tar.zst` | `sudo pacman -U tramvay-problemi-1.0.2-1-x86_64.pkg.tar.zst` |
-| Digər Linux | `TramvayProblemi-v1.0.2-linux-x86_64.tar.gz` | Aç və `./install.sh` (root lazım deyil). Silmək: `~/.local/share/tramvay-problemi/uninstall.sh --uninstall` |
-| Windows (portativ) | `TramvayProblemi-v1.0.2-windows-x86_64.zip` | Quraşdırmadan: aç və `TramvayProblemi.exe`-ni işə sal. |
+| Windows 10/11 | `TramvayProblemi-v1.0.3-windows-setup.exe` | İşə sal və addımları izlə. Start menyusunda və iş masasında qısayol yaranır; "Proqramlar" siyahısından silinir. |
+| Ubuntu / Mint / Debian | `tramvay-problemi_1.0.3_amd64.deb` | İki klik, və ya `sudo apt install ./tramvay-problemi_1.0.3_amd64.deb` |
+| Arch / CachyOS / Manjaro | `tramvay-problemi-1.0.3-1-x86_64.pkg.tar.zst` | `sudo pacman -U tramvay-problemi-1.0.3-1-x86_64.pkg.tar.zst` |
+| Digər Linux | `TramvayProblemi-v1.0.3-linux-x86_64.tar.gz` | Aç və `./install.sh` (root lazım deyil). Silmək: `~/.local/share/tramvay-problemi/uninstall.sh --uninstall` |
+| Windows (portativ) | `TramvayProblemi-v1.0.3-windows-x86_64.zip` | Quraşdırmadan: aç və `TramvayProblemi.exe`-ni işə sal. |
 
-Sistem tələbləri: 64-bit Windows 10+ (Vulkan və ya DirectX 12 dəstəkli videokart) və ya Linux (Vulkan dəstəkli videokart). Oyun pəncərədə açılır (`F11` — tam ekran); `F2` ayarları açır.
+Sistem tələbləri: 64-bit Windows 10+ (Vulkan və ya DirectX 12 dəstəkli videokart) və ya Linux (Vulkan dəstəkli videokart). Oyun ekrana sığan pəncərədə açılır (`F11` — tam ekran); `F2` ayarları açır. Şəkil düzgün görünmürsə (məs. Intel videokartlarda): **Ayarlar → Qrafika → Uyğunluq** (Intel və inteqrasiya olunmuş videokartlarda avtomatik seçilir).
 
 ## Ssenarilər
 1. **Qol** — qolu çəksən, tramvay 5 nəfərin yerinə 1 nəfərin olduğu yola keçir.
