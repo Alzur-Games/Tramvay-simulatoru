@@ -38,14 +38,6 @@
   "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
   "sameAs": ["https://github.com/Alzur-Games/Tramvay-simulatoru"]
 }
-
-  // Terminal əmrlərini kopyala
-  document.querySelectorAll('.copy').forEach(b => b.addEventListener('click', async () => {
-    const t = document.getElementById(b.dataset.target).innerText;
-    try { await navigator.clipboard.writeText(t); b.textContent = 'Kopyalandı'; }
-    catch (e) { b.textContent = 'Seç və kopyala'; }
-    setTimeout(() => b.textContent = 'Kopyala', 1800);
-  }));
 </script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -395,6 +387,24 @@ sudo apt install ./tramvay-problemi_1.1.0_amd64.deb</code></pre>
     if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
   }), { threshold: 0.12 }) : null;
   document.querySelectorAll('.reveal').forEach(el => io ? io.observe(el) : el.classList.add('in'));
+
+  // Terminal əmrlərini kopyala (clipboard API, alınmasa köhnə üsul: gizli textarea + execCommand)
+  function copyText(t) {
+    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t);
+    return new Promise((ok, fail) => {
+      const ta = document.createElement('textarea');
+      ta.value = t; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy') ? ok() : fail(); } catch (e) { fail(e); }
+      ta.remove();
+    });
+  }
+  document.querySelectorAll('.copy').forEach(b => b.addEventListener('click', () => {
+    const t = document.getElementById(b.dataset.target).textContent;
+    copyText(t).then(() => { b.textContent = 'Kopyalandı ✓'; })
+               .catch(() => { b.textContent = 'Alınmadı — əl ilə seç'; })
+               .finally(() => setTimeout(() => b.textContent = 'Kopyala', 1800));
+  }));
 </script>
 </body>
 </html>
