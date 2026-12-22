@@ -25,12 +25,8 @@ var master_volume: float = 1.0
 ## 2026-12-18: oyun həmişə pəncərə rejimində açılır (Ayarlardakı "Ekran" sırası çıxarıldı; istifadəçi qərarı).
 ## F11 / Alt+Enter yalnız bu sessiya üçün tam ekrana keçirir, yadda saxlanılmır.
 var display: Display = Display.WINDOW
-## Qrafika rejimi (2026-12-18): "forward_plus" (Standart, Vulkan/D3D12) və ya "gl_compatibility" (Uyğunluq, OpenGL).
-## Intel/inteqrasiya olunmuş videokartlarda Windows Vulkan sürücüsü şəkli korlayırdı (ağ, solğun) — onlarda avtomatik Uyğunluq.
-## Boşdursa: ilk açılışda videokarta görə seçilir və yadda saxlanılır. Dəyişiklik oyunu yenidən başladır.
-const RENDERERS := ["forward_plus", "gl_compatibility"]
-var renderer: String = ""
-const RESTART_FLAG := "--tp-restarted"
+## Qrafika rejimi oyunun içində seçilmir (2026-12-22): iki ayrı versiya var — Standart (Forward+) və
+## Yüngül (export preset "… Yüngül", custom feature "lite" → rendering_method.lite = gl_compatibility).
 
 
 func _ready() -> void:
@@ -42,8 +38,6 @@ func _ready() -> void:
 	# Redaktordan işə salınanda saxlanılmış rejim tətbiq olunmur (test pəncərəsi / ölçmələr dəyişməsin);
 	# export olunmuş oyunda dərhal tətbiq olunur. Ayarlar paneli və F11 hər yerdə işləyir.
 	if not OS.has_feature("editor"):
-		if _ensure_renderer():
-			return   # yenidən başladılır
 		_fit_window.call_deferred()
 	_apply_render_scale.call_deferred()
 	_log_gpu.call_deferred()
@@ -60,42 +54,6 @@ func _fit_window() -> void:
 	win.borderless = false
 	win.mode = Window.MODE_MAXIMIZED
 	_apply_render_scale.call_deferred()
-
-
-## Saxlanılmış/avtomatik qrafika rejimi indikindən fərqlidirsə, oyunu o rejimdə yenidən başladır. true = restart gedir.
-func _ensure_renderer() -> bool:
-	var args := OS.get_cmdline_args()
-	if args.has("--rendering-method") or args.has("--rendering-driver") or OS.get_cmdline_user_args().has(RESTART_FLAG):
-		return false   # istifadəçi əl ilə seçib və ya artıq bir dəfə yenidən başladılıb (dövrə olmasın)
-	if renderer == "":
-		renderer = _auto_renderer()
-		save_settings()
-	if renderer == RenderingServer.get_current_rendering_method():
-		return false
-	_restart_with(renderer)
-	return true
-
-
-func _auto_renderer() -> String:
-	var vendor := RenderingServer.get_video_adapter_vendor().to_lower()
-	var integrated := RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU
-	return "gl_compatibility" if (integrated or vendor.contains("intel")) else "forward_plus"
-
-
-func _restart_with(method: String) -> void:
-	OS.set_restart_on_exit(true, PackedStringArray(["--rendering-method", method, "--", RESTART_FLAG]))
-	get_tree().quit.call_deferred()
-
-
-## Ayarlar: qrafika rejimini dəyiş (oyun yenidən başlayır).
-func set_renderer(method: String) -> void:
-	if not RENDERERS.has(method) or method == RenderingServer.get_current_rendering_method():
-		return
-	renderer = method
-	save_settings()
-	if OS.has_feature("editor"):
-		return   # redaktordan işə salınıbsa yenidən başlatmırıq
-	_restart_with(method)
 
 
 func is_compat() -> bool:
@@ -257,7 +215,6 @@ func save_settings() -> void:
 	cfg.set_value("game", "quality", int(quality))
 	cfg.set_value("game", "graphic_content", graphic_content)
 	cfg.set_value("game", "master_volume", master_volume)
-	cfg.set_value("game", "renderer", renderer)
 	cfg.save(SAVE_PATH)
 
 
@@ -272,5 +229,4 @@ func load_settings() -> void:
 	quality = int(cfg.get_value("game", "quality", int(quality))) as Quality
 	graphic_content = bool(cfg.get_value("game", "graphic_content", graphic_content))
 	master_volume = float(cfg.get_value("game", "master_volume", master_volume))
-	renderer = str(cfg.get_value("game", "renderer", renderer))
 	AudioServer.set_bus_volume_db(0, linear_to_db(master_volume))

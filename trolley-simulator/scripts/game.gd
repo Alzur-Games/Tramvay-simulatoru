@@ -320,6 +320,19 @@ func _build_environment() -> void:
 		env.volumetric_fog_sky_affect = 0.3   # səmanı ağartmasın
 		env.volumetric_fog_gi_inject = 1.0
 
+	# --- Yüngül versiya (Uyğunluq / OpenGL, 2026-12-22): SDFGI və SSAO yoxdur, şəkil yastı və çox parlaq/sarı
+	# çıxırdı (Intel UHD 770 testi). Ambient, ekspozisiya və doyma azaldılır, glow söndürülür (parlaq dumanlıq).
+	var compat: bool = gs.is_compat()
+	if compat:
+		env.glow_enabled = false
+		env.ambient_light_energy = 0.42 if sunset else 0.45
+		env.tonemap_exposure = 0.6 if sunset else 0.62
+		env.adjustment_contrast = 1.1
+		env.adjustment_saturation = 0.95 if sunset else 1.05
+		env.fog_sun_scatter = 0.0
+		sky_mat.sky_horizon_color = Color("#e98f5a") if sunset else horizon
+		sky_mat.sun_angle_max = 6.0 if sunset else 20.0
+
 	var we := WorldEnvironment.new()
 	we.environment = env
 	_world.add_child(we)
@@ -327,7 +340,7 @@ func _build_environment() -> void:
 	# --- Günəş: alçaq, isti; yolun oxu boyunca qabaqdan (üfüqə 16 °, oxdan 12 ° sola) ---
 	var sun := DirectionalLight3D.new()
 	sun.light_color = Color(1.0, 0.68, 0.42) if sunset else Color(1.0, 0.93, 0.80)
-	sun.light_energy = 1.3 if sunset else 1.7
+	sun.light_energy = (1.3 if sunset else 1.7) * (0.7 if compat else 1.0)
 	sun.rotation_degrees = Vector3(-16.0 if sunset else -50.0, 12.0 if sunset else 140.0, 0.0)
 	sun.shadow_enabled = high
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
@@ -410,6 +423,8 @@ func _build_night_environment(high: bool) -> void:
 	env.ambient_light_energy = 0.9 if high else 1.3   # LOW-da qlobal işıq olmadığı üçün bir az güclü
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_exposure = 1.1
+	if get_node("/root/GameSettings").is_compat():   # Yüngül versiya: SDFGI yoxdur, gecə çox qaranlıq qalırdı
+		env.tonemap_exposure = 1.4
 	env.glow_enabled = true
 	env.glow_intensity = 0.8
 	env.glow_strength = 1.0

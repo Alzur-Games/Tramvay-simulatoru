@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Tramvay Problemi"
-config/version="1.0.4"
+config/version="1.1.0"
 run/main_scene="res://scenes/game.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 config/icon="res://icon.png"
@@ -216,3 +216,7 @@ scenario_4={
 
 common/physics_ticks_per_second=60.0
 3d/physics_engine="Jolt Physics"
+
+[rendering]
+
+renderer/rendering_method.lite="gl_compatibility"

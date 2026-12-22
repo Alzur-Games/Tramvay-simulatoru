@@ -9,17 +9,34 @@ Klassik "tramvay problemi" əxlaqi dilemmasının pulsuz 3D simulyatoru (tramvay
 ![Ana ekran — gün batımı](docs/screenshots/01-menyu-gun-batimi.jpg)
 
 ## Endir və oyna
-[Releases](https://github.com/Alzur-Games/Tramvay-simulatoru/releases/latest) səhifəsindən öz sisteminə uyğun faylı endir:
+[Releases](https://github.com/Alzur-Games/Tramvay-simulatoru/releases/latest) səhifəsindən öz sisteminə uyğun faylı endir. İki versiya var:
 
-| Sistem | Fayl | Quraşdırma |
-|---|---|---|
-| Windows 10/11 | `TramvayProblemi-v1.0.4-windows-setup.exe` | İşə sal və addımları izlə. Start menyusunda və iş masasında qısayol yaranır; "Proqramlar" siyahısından silinir. |
-| Ubuntu / Mint / Debian | `tramvay-problemi_1.0.4_amd64.deb` | İki klik, və ya `sudo apt install ./tramvay-problemi_1.0.4_amd64.deb` |
-| Arch / CachyOS / Manjaro | `tramvay-problemi-1.0.4-1-x86_64.pkg.tar.zst` | `sudo pacman -U tramvay-problemi-1.0.4-1-x86_64.pkg.tar.zst` |
-| Digər Linux | `TramvayProblemi-v1.0.4-linux-x86_64.tar.gz` | Aç və `./install.sh` (root lazım deyil). Silmək: `~/.local/share/tramvay-problemi/uninstall.sh --uninstall` |
-| Windows (portativ) | `TramvayProblemi-v1.0.4-windows-x86_64.zip` | Quraşdırmadan: aç və `TramvayProblemi.exe`-ni işə sal. |
+- **Standart** — ayrıca (xarici) NVIDIA / AMD videokartı olan kompüterlər üçün, bütün effektlərlə.
+- **Yüngül** — yalnız prosessora daxili videokart (Intel UHD / Iris, AMD Radeon Graphics) olan və ya zəif kompüterlər üçün: sadələşdirilmiş qrafika (OpenGL), rəvan işləyir.
 
-Sistem tələbləri: 64-bit Windows 10+ (Vulkan və ya DirectX 12 dəstəkli videokart) və ya Linux (Vulkan dəstəkli videokart). Oyun ekrana sığan pəncərədə açılır (`F11` — tam ekran); `F2` ayarları açır. Şəkil düzgün görünmürsə (məs. Intel videokartlarda): **Ayarlar → Qrafika → Uyğunluq** (Intel və inteqrasiya olunmuş videokartlarda avtomatik seçilir).
+| Versiya | Sistem | Fayl | Quraşdırma |
+|---|---|---|---|
+| Standart | Windows 10/11 | `TramvayProblemi-v1.1.0-windows-setup.exe` | İşə sal və addımları izlə. Start menyusunda və iş masasında qısayol yaranır; "Proqramlar" siyahısından silinir. |
+| Standart | Ubuntu / Mint / Debian | `tramvay-problemi_1.1.0_amd64.deb` | İki klik, və ya terminal (aşağıda) |
+| Standart | Arch / CachyOS / Manjaro | `tramvay-problemi-1.1.0-1-x86_64.pkg.tar.zst` | Terminal (aşağıda) |
+| Standart | Digər Linux | `TramvayProblemi-v1.1.0-linux-x86_64.tar.gz` | Aç və `./install.sh` (root lazım deyil). Silmək: `~/.local/share/tramvay-problemi/uninstall.sh --uninstall` |
+| Yüngül | Windows 10/11 | `TramvayProblemi-v1.1.0-windows-yungul-setup.exe` | Standart kimi |
+| Yüngül | Linux | `TramvayProblemi-v1.1.0-linux-x86_64-yungul.tar.gz` | Aç və `./install.sh` |
+| — | Windows (portativ) | `TramvayProblemi-v1.1.0-windows-x86_64.zip`, `…-yungul.zip` | Quraşdırmadan: aç və `TramvayProblemi.exe`-ni işə sal. |
+
+**Arch / CachyOS / Manjaro:**
+```bash
+curl -LO https://github.com/Alzur-Games/Tramvay-simulatoru/releases/latest/download/tramvay-problemi-1.1.0-1-x86_64.pkg.tar.zst
+sudo pacman -U tramvay-problemi-1.1.0-1-x86_64.pkg.tar.zst
+```
+
+**Ubuntu / Mint / Debian:**
+```bash
+wget https://github.com/Alzur-Games/Tramvay-simulatoru/releases/latest/download/tramvay-problemi_1.1.0_amd64.deb
+sudo apt install ./tramvay-problemi_1.1.0_amd64.deb
+```
+
+Sistem tələbləri: 64-bit Windows 10+ və ya Linux. Standart: Vulkan və ya DirectX 12 dəstəkli videokart. Yüngül: OpenGL 3.3 dəstəkli istənilən videokart. Oyun ekrana sığan pəncərədə açılır (`F11` — tam ekran); `F2` ayarları, `F3` diaqnostika panelini (FPS, videokart) açır.
 
 ## Ssenarilər
 1. **Qol** — qolu çəksən, tramvay 5 nəfərin yerinə 1 nəfərin olduğu yola keçir.

@@ -1,6 +1,6 @@
-# Release-dəki portativ Windows zip-dən Inno Setup quraşdırıcısı (Setup.exe) yığır
-# və onu həmin release-ə əlavə edir.
-# Əl ilə:  gh workflow run windows-installer.yml -f tag=v1.0.1
+# Release-dəki portativ Windows zip-lərindən Inno Setup quraşdırıcıları (Setup.exe) yığır
+# və onları həmin release-ə əlavə edir: Standart və (varsa) Yüngül versiya.
+# Əl ilə:  gh workflow run windows-installer.yml -f tag=v1.1.0
 name: Windows quraşdırıcısı
 
 on:
@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release teqi (məs. v1.0.1)"
+        description: "Release teqi (məs. v1.1.0)"
         required: true
 
 permissions:
@@ -24,14 +24,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Windows zip-i release-dən endir
+      - name: Windows zip-lərini release-dən endir
         shell: pwsh
         run: |
-          gh release download $env:TAG --pattern "*windows-x86_64.zip" --dir dl
-          $zip = Get-ChildItem dl\*.zip | Select-Object -First 1
-          Expand-Archive $zip.FullName -DestinationPath game
-          $exe = Get-ChildItem game -Recurse -Filter TramvayProblemi.exe | Select-Object -First 1
-          "SRC_DIR=$($exe.DirectoryName)" | Out-File $env:GITHUB_ENV -Append
+          gh release download $env:TAG --pattern "*windows-x86_64*.zip" --dir dl
           "APP_VER=$($env:TAG.TrimStart('v'))" | Out-File $env:GITHUB_ENV -Append
 
       - name: Inno Setup
@@ -39,11 +35,19 @@ jobs:
         run: |
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; }
-          & $iscc /Qp "/DAppVersion=$env:APP_VER" "/DSrcDir=$env:SRC_DIR" packaging\windows\installer.iss
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($zip in Get-ChildItem dl\*.zip) {
+            $dest = "game\" + $zip.BaseName
+            Expand-Archive $zip.FullName -DestinationPath $dest
+            $exe = Get-ChildItem $dest -Recurse -Filter TramvayProblemi.exe | Select-Object -First 1
+            $isargs = @("/Qp", "/DAppVersion=$env:APP_VER", "/DSrcDir=$($exe.DirectoryName)")
+            if ($zip.BaseName -like "*-yungul") { $isargs += "/DLite=1" }
+            & $iscc @isargs packaging\windows\installer.iss
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
 
       - name: Release-ə əlavə et
         shell: pwsh
         run: |
-          $setup = Get-ChildItem builds\release\*-setup.exe | Select-Object -First 1
-          gh release upload $env:TAG $setup.FullName --clobber
+          foreach ($setup in Get-ChildItem builds\release\*-setup.exe) {
+            gh release upload $env:TAG $setup.FullName --clobber
+          }

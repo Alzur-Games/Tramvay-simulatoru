@@ -38,6 +38,14 @@
   "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
   "sameAs": ["https://github.com/Alzur-Games/Tramvay-simulatoru"]
 }
+
+  // Terminal əmrlərini kopyala
+  document.querySelectorAll('.copy').forEach(b => b.addEventListener('click', async () => {
+    const t = document.getElementById(b.dataset.target).innerText;
+    try { await navigator.clipboard.writeText(t); b.textContent = 'Kopyalandı'; }
+    catch (e) { b.textContent = 'Seç və kopyala'; }
+    setTimeout(() => b.textContent = 'Kopyala', 1800);
+  }));
 </script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -168,6 +176,17 @@
   .dl span { color: var(--muted); font-size: 14px; }
   .req { margin-top: 22px; font-size: 15px; color: #3b3418; }
   .req a { font-weight: 700; }
+  .ver { margin-top: 34px; }
+  .ver h3 { margin: 0 0 14px; font-size: 26px; font-weight: 900; color: var(--tram-skirt); display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+  .ver h3 span { font-size: 15px; font-weight: 600; color: #4a4120; }
+  .ver .dl { margin-top: 0; }
+  .cmds { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 34px; }
+  .cmd { position: relative; background: var(--tram-glass); border-radius: 18px; padding: 18px 20px 20px; color: var(--ink); min-width: 0; }
+  .cmd h4 { margin: 0 0 10px; padding-right: 100px; font-size: 15px; color: var(--tram-yellow); }
+  .cmd pre { margin: 0; padding-bottom: 8px; overflow-x: auto; font: 13px/1.6 "JetBrains Mono", ui-monospace, monospace; color: #d9dde3; white-space: pre; }
+  .copy { position: absolute; top: 14px; right: 14px; font: 600 13px Inter, sans-serif; cursor: pointer; border: 0; border-radius: 999px;
+    padding: 6px 12px; background: var(--tram-yellow); color: var(--tram-skirt); }
+  .download kbd { background: var(--tram-skirt); color: var(--tram-yellow); border-color: #000; }
 
   footer { background: var(--tram-skirt); color: var(--muted); padding: 40px 0 50px; font-size: 14px; }
   footer .wrap { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center; }
@@ -183,6 +202,7 @@
     .feats { grid-template-columns: 1fr 1fr; }
   }
   @media (max-width: 720px) {
+    .cmds { grid-template-columns: 1fr; }
     .nav ul { display: none; }
     .nav .btn { margin-left: auto; }
     section { padding: 76px 0; }
@@ -217,6 +237,7 @@
 <header class="hero">
   <img class="poster" src="video/fon-poster.jpg" alt="" aria-hidden="true">
   <video autoplay muted loop playsinline preload="auto" poster="video/fon-poster.jpg" aria-hidden="true">
+    <source src="video/fon-av1.mp4" type='video/mp4; codecs="av01.0.08M.08"'>
     <source src="video/fon.mp4" type="video/mp4">
   </video>
   <div class="wrap">
@@ -305,17 +326,45 @@
 
 <section id="endir" class="download">
   <div class="wrap">
-    <p class="kicker mono" style="color:#5a4800">Versiya 1.0.4</p>
+    <p class="kicker mono" style="color:#5a4800">Versiya 1.1.0</p>
     <h2>Pulsuz endir və oyna</h2>
-    <p class="sub">Sisteminə uyğun quraşdırıcını seç: oyun menyuda və iş masasında görünəcək.</p>
-    <div class="dl">
-      <a href="https://github.com/Alzur-Games/Tramvay-simulatoru/releases/latest/download/TramvayProblemi-v1.0.4-windows-setup.exe"><strong>Windows</strong><span>Quraşdırıcı (Setup.exe) · Windows 10/11, 64-bit</span></a>
-      <a href="https://github.com/Alzur-Games/Tramvay-simulatoru/releases/latest/download/tramvay-problemi_1.0.4_amd64.deb"><strong>Ubuntu / Mint / Debian</strong><span>.deb paketi · iki kliklə quraşdırılır</span></a>
-      <a href="https://github.com/Alzur-Games/Tramvay-simulatoru/releases/latest/download/tramvay-problemi-1.0.4-1-x86_64.pkg.tar.zst"><strong>Arch / CachyOS / Manjaro</strong><span>.pkg.tar.zst · sudo pacman -U ...</span></a>
-      <a href="https://github.com/Alzur-Games/Tramvay-simulatoru/releases/latest/download/TramvayProblemi-v1.0.4-linux-x86_64.tar.gz"><strong>Digər Linux</strong><span>.tar.gz · içindəki ./install.sh ilə quraşdır</span></a>
+    <p class="sub">İki versiya var. Kompüterində ayrıca (xarici) videokart varsa <strong>Standart</strong>, yalnız prosessora daxili videokart (Intel UHD / Iris, AMD Radeon Graphics) varsa və ya kompüter zəifdirsə <strong>Yüngül</strong> versiyanı seç.</p>
+
+    <div class="ver">
+      <h3>Standart <span>NVIDIA / AMD xarici videokart · bütün effektlər</span></h3>
+      <div class="dl">
+        <a href="https://github.com/Alzur-Games/Tramvay-simulatoru/releases/latest/download/TramvayProblemi-v1.1.0-windows-setup.exe"><strong>Windows</strong><span>Quraşdırıcı (Setup.exe) · Windows 10/11, 64-bit</span></a>
+        <a href="https://github.com/Alzur-Games/Tramvay-simulatoru/releases/latest/download/tramvay-problemi_1.1.0_amd64.deb"><strong>Ubuntu / Mint / Debian</strong><span>.deb paketi · iki kliklə və ya terminalla</span></a>
+        <a href="https://github.com/Alzur-Games/Tramvay-simulatoru/releases/latest/download/tramvay-problemi-1.1.0-1-x86_64.pkg.tar.zst"><strong>Arch / CachyOS / Manjaro</strong><span>.pkg.tar.zst · terminal əmri aşağıda</span></a>
+        <a href="https://github.com/Alzur-Games/Tramvay-simulatoru/releases/latest/download/TramvayProblemi-v1.1.0-linux-x86_64.tar.gz"><strong>Digər Linux</strong><span>.tar.gz · içindəki ./install.sh ilə</span></a>
+      </div>
     </div>
-    <p class="req">Quraşdırmadan oynamaq üçün: <a href="https://github.com/Alzur-Games/Tramvay-simulatoru/releases/latest/download/TramvayProblemi-v1.0.4-windows-x86_64.zip">Windows portativ .zip</a>.</p>
-    <p class="req">Tələblər: 64-bit Windows 10+ (Vulkan və ya DirectX 12 dəstəkli videokart) və ya Linux (Vulkan dəstəkli videokart). Windows ilk açılışda "Windows qorudu" desə: <em>Ətraflı məlumat → Hər halda işə sal</em>. Bütün versiyalar: <a href="https://github.com/Alzur-Games/Tramvay-simulatoru/releases">Releases</a>.</p>
+
+    <div class="ver">
+      <h3>Yüngül <span>daxili və ya zəif videokart · sadələşdirilmiş qrafika, rəvan işləyir</span></h3>
+      <div class="dl">
+        <a href="https://github.com/Alzur-Games/Tramvay-simulatoru/releases/latest/download/TramvayProblemi-v1.1.0-windows-yungul-setup.exe"><strong>Windows · Yüngül</strong><span>Quraşdırıcı (Setup.exe) · Windows 10/11, 64-bit</span></a>
+        <a href="https://github.com/Alzur-Games/Tramvay-simulatoru/releases/latest/download/TramvayProblemi-v1.1.0-linux-x86_64-yungul.tar.gz"><strong>Linux · Yüngül</strong><span>.tar.gz · içindəki ./install.sh ilə</span></a>
+      </div>
+    </div>
+
+    <div class="cmds">
+      <div class="cmd">
+        <h4>Arch / CachyOS / Manjaro — terminalda</h4>
+        <pre><code id="cmd-arch">curl -LO https://github.com/Alzur-Games/Tramvay-simulatoru/releases/latest/download/tramvay-problemi-1.1.0-1-x86_64.pkg.tar.zst
+sudo pacman -U tramvay-problemi-1.1.0-1-x86_64.pkg.tar.zst</code></pre>
+        <button type="button" class="copy" data-target="cmd-arch">Kopyala</button>
+      </div>
+      <div class="cmd">
+        <h4>Ubuntu / Mint / Debian — terminalda</h4>
+        <pre><code id="cmd-deb">wget https://github.com/Alzur-Games/Tramvay-simulatoru/releases/latest/download/tramvay-problemi_1.1.0_amd64.deb
+sudo apt install ./tramvay-problemi_1.1.0_amd64.deb</code></pre>
+        <button type="button" class="copy" data-target="cmd-deb">Kopyala</button>
+      </div>
+    </div>
+
+    <p class="req">Quraşdırmadan oynamaq üçün portativ arxivlər: <a href="https://github.com/Alzur-Games/Tramvay-simulatoru/releases/latest/download/TramvayProblemi-v1.1.0-windows-x86_64.zip">Windows .zip</a> · <a href="https://github.com/Alzur-Games/Tramvay-simulatoru/releases/latest/download/TramvayProblemi-v1.1.0-windows-x86_64-yungul.zip">Windows Yüngül .zip</a>.</p>
+    <p class="req">Tələblər: 64-bit Windows 10+ və ya Linux. Standart: Vulkan və ya DirectX 12 dəstəkli videokart. Yüngül: OpenGL 3.3 dəstəkli istənilən videokart. Windows ilk açılışda "Windows qorudu" desə: <em>Ətraflı məlumat → Hər halda işə sal</em>. Oyunda <kbd>F3</kbd> — FPS və videokart məlumatı. Bütün versiyalar: <a href="https://github.com/Alzur-Games/Tramvay-simulatoru/releases">Releases</a>.</p>
   </div>
 </section>
 </main>

@@ -2,7 +2,7 @@
 # Linux paketlərini yığır: .deb, .pkg.tar.zst (Arch) və install.sh-li .tar.gz,
 # həmçinin portativ Windows .zip. Əvvəlcə Godot ilə export edin (builds/linux, builds/windows).
 set -euo pipefail
-VER="${VER:-1.0.4}"
+VER="${VER:-1.1.0}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PKG="$ROOT/packaging"
 B="$ROOT/builds"
@@ -92,5 +92,27 @@ cp "$B/windows/TramvayProblemi.exe" "$B/windows/TramvayProblemi.pck" "$ROOT/LICE
 rm -f "$OUT/$Z.zip"
 ( cd "$W/zip" && bsdtar --format zip -cf "$OUT/$Z.zip" "$Z" )
 echo "zip ok"
+
+# --- 5) Yüngül versiya (Uyğunluq/OpenGL; daxili və ya zəif videokartlar üçün) ---
+# builds/linux-lite və builds/windows-lite (export preset-lər: "Linux Yüngül", "Windows Yüngül")
+if [ -f "$B/linux-lite/TramvayProblemi.x86_64" ]; then
+  TL="TramvayProblemi-v$VER-linux-x86_64-yungul"
+  mkdir -p "$W/tgzl/$TL"
+  cp "$B/linux-lite/TramvayProblemi.x86_64" "$W/tgzl/$TL/"; chmod 755 "$W/tgzl/$TL/TramvayProblemi.x86_64"
+  cp "$PKG/linux/install.sh" "$W/tgzl/$TL/"; chmod 755 "$W/tgzl/$TL/install.sh"
+  cp -r "$W/icons" "$W/tgzl/$TL/icons"
+  cp "$ROOT/LICENSE" "$W/tgzl/$TL/"
+  sed 's/^Tramvay Problemi — Linux$/Tramvay Problemi (Yüngül versiya) — Linux\nDaxili (inteqrasiya olunmuş) və ya zəif videokartlar üçündür./' "$W/tgz/$T/OXU.txt" > "$W/tgzl/$TL/OXU.txt"
+  tar -C "$W/tgzl" -czf "$OUT/$TL.tar.gz" "$TL"
+  echo "lite tar.gz ok"
+fi
+if [ -f "$B/windows-lite/TramvayProblemi.exe" ]; then
+  ZL="TramvayProblemi-v$VER-windows-x86_64-yungul"
+  rm -rf "$W/zipl"; mkdir -p "$W/zipl/$ZL"
+  cp "$B/windows-lite/TramvayProblemi.exe" "$B/windows-lite/TramvayProblemi.pck" "$ROOT/LICENSE" "$W/zipl/$ZL/"
+  rm -f "$OUT/$ZL.zip"
+  ( cd "$W/zipl" && bsdtar --format zip -cf "$OUT/$ZL.zip" "$ZL" )
+  echo "lite zip ok"
+fi
 ls -la "$OUT"
 echo DONE
