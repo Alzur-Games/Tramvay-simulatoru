@@ -1,42 +1,87 @@
 shader_type spatial;
-// 7.D.4 duzelis: gecede six sheher qutulari (MultiMesh). StandardMaterial3D triplanar emissive-in 3 problemi:
-// (1) damlar da pencere maskasi ile yanirdi, (2) uzaqda mipmap ortalamasi butun fasadi bir rengde yandirirdi,
-// (3) pencere parlaqligi mesafeden asili deyildi. Burada: yalniz yan divarlarda emissive, mesafe ile zeifleyir.
+// Arxa plan binaları (MultiMesh qutuları), v1.2.0: 32 piksellik tekstura əvəzinə pəncərələr shader-də hesablanır:
+// hər məsafədə kəskin, uzaqda orta rəngə keçir (titrəmə yoxdur). Damlarda pəncərə yoxdur. Gecə: bütöv yanan pəncərələr, məsafə ilə zəifləyir.
 
-uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D emit_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform float tile = 26.4;
-uniform float emit_energy = 0.85;
+uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
+uniform float emit_energy = 0.0;
+uniform float lit_chance = 0.32;
 uniform float fade_near = 60.0;
-uniform float fade_far = 240.0;
-uniform float far_factor = 0.12;
+uniform float fade_far = 260.0;
+uniform float far_factor = 0.18;
+uniform vec3 glass : source_color = vec3(0.16, 0.20, 0.25);
 
 varying vec3 wpos;
 varying vec3 wnrm;
 varying vec4 inst_col;
+varying flat vec3 seed;
 
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnrm = normalize(mat3(MODEL_MATRIX) * NORMAL);
 	inst_col = COLOR;
+	seed = floor(MODEL_MATRIX[3].xyz);
+}
+
+float hash13(vec3 p) {
+	p = fract(p * 0.1031);
+	p += dot(p, p.zyx + 31.32);
+	return fract((p.x + p.y) * p.z);
 }
 
 void fragment() {
 	bool roof = abs(wnrm.y) > 0.7;
-	vec2 uv;
-	if (roof) {
-		uv = wpos.xz / tile;
-	} else if (abs(wnrm.x) > abs(wnrm.z)) {
-		uv = vec2(wpos.z, -wpos.y) / tile;
-	} else {
-		uv = vec2(wpos.x, -wpos.y) / tile;
-	}
-	vec3 wall = roof ? vec3(0.8) : texture(albedo_tex, uv).rgb;
-	ALBEDO = wall * inst_col.rgb;
+	bool xs = abs(wnrm.x) > abs(wnrm.z);
+	vec2 p = roof ? wpos.xz : vec2(xs ? wpos.z : wpos.x, wpos.y);
+	float n1 = texture(noise, p / 31.0 + seed.xz * 0.07).r;
+	float st = texture(noise, vec2(p.x / 9.0, p.y / 47.0) + seed.xz * 0.013).b;
+	vec3 wall = inst_col.rgb * mix(0.80, 1.10, n1) * mix(0.82, 1.04, st);
 	ROUGHNESS = 0.9;
-	if (!roof) {
-		float d = distance(wpos, CAMERA_POSITION_WORLD);
-		float f = mix(1.0, far_factor, smoothstep(fade_near, fade_far, d));
-		EMISSION = texture(emit_tex, uv).rgb * emit_energy * f;
+	if (roof) {
+		ALBEDO = wall * 0.55;
+	} else {
+		float kind = hash13(seed + 3.0);
+		vec2 cell = kind < 0.4 ? vec2(3.0, 3.2) : (kind < 0.75 ? vec2(2.2, 3.3) : vec2(4.2, 3.4));
+		vec2 hw = kind < 0.4 ? vec2(0.26, 0.31) : (kind < 0.75 ? vec2(0.30, 0.34) : vec2(0.42, 0.29));   // xananın payı (yarım)
+		vec2 u = p / cell;
+		vec2 id = floor(u);
+		vec2 f = fract(u) - vec2(0.5, 0.52);
+		vec2 fw2 = fwidth(u);
+		vec2 aa = max(fw2, vec2(0.004));
+		vec2 m2 = 1.0 - smoothstep(hw - aa * 0.5, hw + aa * 0.5, abs(f));
+		float win = m2.x * m2.y;
+		vec2 fo = hw + vec2(0.035);
+		vec2 mf = 1.0 - smoothstep(fo - aa * 0.5, fo + aa * 0.5, abs(f));
+		float fr = mf.x * mf.y - win;                                      // çərçivə
+		float far_m = smoothstep(0.35, 0.9, max(fw2.x, fw2.y));            // uzaqda orta örtük
+		float avg = 4.0 * hw.x * hw.y;
+		win = mix(win, avg, far_m);
+		fr *= 1.0 - far_m;
+		float h = hash13(vec3(id, 1.0) + seed);
+		float hi = hash13(vec3(id, 5.0) + seed);
+		vec3 g = glass * mix(0.45, 1.5, mix(h, 0.5, far_m));
+		g = mix(g, vec3(0.42, 0.40, 0.36), step(0.82, hi) * 0.7 * (1.0 - far_m));   // pərdəli
+		// yaxından: çərçivə dirəyi və köndələn
+		float mu = 1.0 - smoothstep(0.012, 0.012 + aa.x, abs(f.x));
+		mu = max(mu, 1.0 - smoothstep(0.010, 0.010 + aa.y, abs(f.y - hw.y * 0.35)));
+		mu *= 1.0 - smoothstep(0.03, 0.12, max(fw2.x, fw2.y));
+		g = mix(g, wall * 0.8, mu);
+		g *= mix(1.0, 0.55, smoothstep(hw.y * 0.35, hw.y, f.y) * (1.0 - far_m));     // yuxarı kənarda dərinlik kölgəsi
+		wall *= 1.0 - 0.18 * (1.0 - smoothstep(0.0, 0.03 + fw2.y, abs(fract(u.y) - 0.02))) * (1.0 - far_m);   // mərtəbə xətti
+		vec3 c = mix(wall, wall * 1.12, fr);
+		ALBEDO = mix(c, g, win);
+		ROUGHNESS = mix(0.9, 0.18, win * (1.0 - far_m * 0.7));
+		if (emit_energy > 0.0) {
+			float d = distance(wpos, CAMERA_POSITION_WORLD);
+			float k = mix(1.0, far_factor, smoothstep(fade_near, fade_far, d));
+			float on = step(hash13(vec3(id, 9.0) + seed), lit_chance);
+			on = mix(on, lit_chance * 0.6, far_m);
+			vec3 lc = h < 0.15 ? vec3(0.75, 0.85, 1.0) : mix(vec3(1.0, 0.62, 0.30), vec3(1.0, 0.82, 0.55), h);
+			// otaq: tavan tərəfi parlaq, pərdəli tərəf tutqun
+			float cur = smoothstep(hw.x * mix(0.1, 1.0, h), hw.x * mix(0.1, 1.0, h) + 0.03, abs(f.x));
+			float sh = mix(mix(0.35, 1.0, smoothstep(-hw.y, hw.y, f.y)) * mix(1.0, 0.5, cur), 0.6, far_m);
+			EMISSION = lc * on * win * (1.0 - mu) * emit_energy * k * mix(0.30, 1.1, hi * hi) * sh;
+		}
+		// küçə səviyyəsinə yaxın tündləşmə
+		ALBEDO *= mix(0.6, 1.0, smoothstep(0.0, 14.0, wpos.y));
 	}
 }

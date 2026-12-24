@@ -139,6 +139,8 @@ func _ready() -> void:
 
 	# Banner
 	_banner = _mk_label("", 56)
+	_banner.add_theme_constant_override("outline_size", 14)   # banner kontur: parlaq gündüz fonunda da oxunsun
+	_banner.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
 	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_banner)
 	_place(_banner, Control.PRESET_CENTER_TOP, -700, 270, 700, 360)

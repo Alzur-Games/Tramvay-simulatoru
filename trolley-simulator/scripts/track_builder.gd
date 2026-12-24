@@ -1,9 +1,9 @@
 extends RefCounted
-## Rels: yaş daş ballast zolağı (wet_stone.gdshader), şpallar, rels profili (altlıq + gövdə + baş),
+## Rels: yaş daş ballast zolağı (street.gdshader, çınqıl teksturası), şpallar, rels profili (altlıq + gövdə + baş),
 ## strelka dilləri və frog (junction).
 ## pts: PathUtil-in (x, z) nöqtələri.
 
-const WET_SHADER := "res://scripts/wet_stone.gdshader"
+const Gfx := preload("res://scripts/gfx.gd")
 const RAIL_GAUGE_HALF := 0.72   # relslərin oxu arası yarım məsafə (m)
 const RAIL_BASE := 0.09         # rels altlığının hündürlüyü (şpalın üstü)
 const RAIL_TOP := 0.16          # rels başının üstü (tramvay buradan hesablanır, dəyişdirmə)
@@ -72,38 +72,18 @@ static func _steel(color: Color, rough: float, metal: float) -> StandardMaterial
 	return m
 
 
-## Ballast materialı: yaş daş shader-i xırda çınqıl kimi (xırda xana, qalın tikiş, gölməçəsiz).
+## Ballast materialı: çınqıl teksturası. Yaşlıq cari əhvala görə hər çağırışda yenilənir (material paylaşılır).
 static func _ballast_material() -> Material:
-	if _ballast_mat != null:
-		return _ballast_mat
-	var sh := load(WET_SHADER) as Shader
-	if sh == null:
-		var fb := StandardMaterial3D.new()
-		fb.albedo_color = Color("#5a5650")
-		fb.roughness = 0.95
-		_ballast_mat = fb
-		return fb
-	var m := ShaderMaterial.new()
-	m.shader = sh
-	m.set_shader_parameter("stone_a", Color(0.27, 0.26, 0.25))
-	m.set_shader_parameter("stone_b", Color(0.42, 0.40, 0.38))
-	m.set_shader_parameter("seam_col", Color(0.10, 0.095, 0.09))
-	m.set_shader_parameter("cell", Vector2(0.14, 0.10))
-	m.set_shader_parameter("stagger", 1.0)
-	m.set_shader_parameter("seam_width", 0.35)
-	m.set_shader_parameter("relief", 0.02)
-	m.set_shader_parameter("wetness", 0.5)
-	m.set_shader_parameter("rough_dry", 0.9)
-	m.set_shader_parameter("rough_wet", 0.5)
-	m.set_shader_parameter("puddle_amount", -0.6)   # çınqılda gölməçə yoxdur
-	m.set_shader_parameter("puddle_scale", 0.05)
-	m.set_shader_parameter("puddle_rough", 0.25)
-	_ballast_mat = m
-	return m
+	var gs := (Engine.get_main_loop() as SceneTree).root.get_node_or_null("GameSettings")
+	var mood: int = int(gs.mood) if gs != null else 1
+	if _ballast_mat == null:
+		_ballast_mat = Gfx.street("gravel", mood)
+	(_ballast_mat as ShaderMaterial).set_shader_parameter("wetness", float(Gfx.WET[mood]) * 0.6)
+	return _ballast_mat
 
 
 ## Ballast lenti: ribbon ilə eyni həndəsə, amma üzlər yuxarıya baxır (Godot: saat əqrəbi istiqaməti ön üzdür),
-## çünki wet_stone shader-i yalnız yuxarı normalda naxış çəkir.
+## çünki street shader-i dünya xz koordinatından istifadə edir.
 static func ballast(pts: PackedVector2Array, half_w: float, y: float) -> MeshInstance3D:
 	var n := pts.size()
 	var left := PackedVector3Array()

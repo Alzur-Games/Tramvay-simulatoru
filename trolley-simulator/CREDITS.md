@@ -21,6 +21,8 @@ Poly Haven (https://polyhaven.com), hamısı CC0 (public domain, atribusiya təl
 - Zibil qabı (`bin_real.glb`): `metal_trash_can`, müəllif GurJas Studios. Dəyişikliklər: qabıq, tutacaq, qapaq birləşdirilib.
 - Kondisioner (`aircon_real.glb`): `exterior_aircon_unit`, müəllif Monsta3D.
 - Fasad modulları (`facade_door_a.glb`, `facade_door_b.glb`, `facade_shop.glb`): `modular_urban_apartments_facade`, müəllif James Ray Cock. Dəyişikliklər: divar, qapı/pəncərə və trim modulları tək meshə birləşdirilib, arxasına tünd lobbi səthi əlavə edilib.
+- Səth teksturaları (`assets/textures/`): `cobblestone_pavement` (Charlotte Baglioni, yol), `rectangular_paving` (Dimitrios Savva, səki), `painted_plaster_wall` (Amal Kumar, suvaq), `roof_slates_02` (Rob Tuytel, dam), `gravel_floor_02` (Jenelle van Heerden, Dimitrios Savva, ballast). Dəyişikliklər: 1K–2K ölçü, normal + roughness + hündürlük bir faylda birləşdirilib.
+- Səma (`sky_day.hdr`, `sky_sunset.hdr`): `kloofendal_48d_partly_cloudy_puresky`, `kloppenheim_06_puresky` (Greg Zaal, Jarod Guest). Dəyişikliklər: yalnız yuxarı yarımkürə, günəşin parlaqlığı məhdudlaşdırılıb.
 
 ## Alətlər
 - Godot Engine (MIT), Blender (GPL).

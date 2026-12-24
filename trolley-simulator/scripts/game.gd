@@ -13,6 +13,7 @@ const TrackBuilder := preload("res://scripts/track_builder.gd")
 const TramScript := preload("res://scripts/tram_controller.gd")
 const PersonScript := preload("res://scripts/person.gd")
 const LeverScript := preload("res://scripts/switch_lever.gd")
+const Gfx := preload("res://scripts/gfx.gd")
 const CityScript := preload("res://scripts/city.gd")
 const PushScript := preload("res://scripts/push_sequence.gd")
 const SettingsMenuScript := preload("res://scripts/settings_menu.gd")
@@ -121,6 +122,8 @@ func _ready() -> void:
 	get_node("/root/GameSettings").changed.connect(_on_settings_changed)
 	_enter_menu(int(gm.current))
 	_grab_window_focus.call_deferred()
+	if auto_flag != "" and Engine.get_write_movie_path() != "":   # treyler/video yazısı: F1 ipucu görünməsin
+		_hud.call("hide_dev_hint")
 	if auto_flag != "":
 		var flag := auto_flag
 		if flag.begins_with("on:"):   # yalnız "on:act" / "on:idle" (əlavə olaraq ":2" ssenari nömrəsi) məzmunu autotesti işə salar
@@ -144,6 +147,9 @@ func _ready() -> void:
 			_ui_test.call_deferred()
 		elif flag.begins_with("shot:"):   # "shot:<ssenari>:<act|idle>:<t1,t2,...>" – MCP runtime sessiyası işləməyəndə ekran görüntüsü üçün
 			var sp := flag.substr(5).split(":")
+			if OS.get_environment("TP_LOW") != "":   # Aşağı keyfiyyəti yoxlamaq üçün (saxlanılmır)
+				get_node("/root/GameSettings").set("quality", 1)
+				get_node("/root/GameSettings").call("_apply_render_scale")
 			_hud.call("hide_dev_hint")
 			_auto_idx = int(sp[0]) - 1
 			_auto = sp[1] if sp.size() > 1 else "idle"
@@ -249,18 +255,19 @@ func _build_environment() -> void:
 		_build_night_environment(high)
 		return
 
-	# --- Səma: üfüqdə isti narıncı, yuxarıda soyuq mavi ---
-	# Mərhələ 4 (d), 2026-12-17: gündüz solğun və dumanlı idi. Gündüz üçün: daha dolğun səma, az duman (adi + həcmli),
-	# zəif ambient (kölgələr dərinləşir), istiləşmiş və güclü günəş, artıq kontrast/doyma, zəif glow. Gün batımı dəyişməyib.
-	var horizon := Color("#f6a35e") if sunset else Color("#aecbea")
-	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color("#34508a") if sunset else Color("#3f7fd6")
-	sky_mat.sky_horizon_color = horizon
-	sky_mat.ground_horizon_color = Color("#c08a6c") if sunset else Color("#9fb4c4")
-	sky_mat.ground_bottom_color = Color("#3a3a40")
-	# 2026-12-17: gün batımı göz qamaçırırdı (günəş kadrın mərkəzində, qabaqdan). Halo 32° -> 14°, dumanın günəş
-	# səpələnməsi, həcmli duman, glow və ekspozisiya azaldıldı.
-	sky_mat.sun_angle_max = 14.0 if sunset else 30.0
+	var compat: bool = gs.is_compat()
+
+	# --- Səma: real HDRI (v1.2.0, sky_photo.gdshader), günəşin yeri işığın istiqamətinə uyğun fırladılır ---
+	# Gün batımı: səma soyuq mavi, üfüq isti qızılı (əvvəl bütün kadr bir rəngdə narıncı idi).
+	var sun_rot := Vector3(-13.0, 12.0, 0.0) if sunset else Vector3(-48.0, 140.0, 0.0)
+	var sun_dir := Basis.from_euler(sun_rot * PI / 180.0).z
+	var horizon := Color(0.80, 0.60, 0.48) if sunset else Color(0.62, 0.74, 0.88)
+	var sky_mat := Gfx.mat("sky_photo", {
+		"pano": Gfx.tex("sky_sunset.hdr" if sunset else "sky_day.hdr"),
+		"sun_u": 0.6119 if sunset else 0.5951, "sun_az": atan2(sun_dir.x, sun_dir.z),
+		"energy": 0.62 if sunset else 1.35, "sat": 1.15 if sunset else 1.1,
+		"haze": Vector3(horizon.r, horizon.g, horizon.b) * (0.9 if sunset else 1.0), "haze_k": 0.35,
+		"ground": Vector3(0.16, 0.14, 0.13) if sunset else Vector3(0.26, 0.26, 0.26)})
 	var sky := Sky.new()
 	sky.sky_material = sky_mat
 
@@ -268,26 +275,26 @@ func _build_environment() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = (0.7 if high else 0.88) if sunset else (0.6 if high else 0.8)   # LOW-da qlobal işıq olmadığı üçün bir az güclü
+	env.ambient_light_energy = 1.0 if high else 0.7   # LOW-da SDFGI/SSAO yoxdur: səma işığı kölgələri açmasın
 
 	# --- Ton xəritəsi, glow, rəng düzəlişi ---
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 0.9 if sunset else 1.0
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX   # parlaq yerlər yanmır, rənglər təbii qalır
+	env.tonemap_exposure = 1.35 if sunset else 1.18
 	env.glow_enabled = true
-	env.glow_intensity = 0.2 if sunset else 0.25
-	env.glow_strength = 0.8 if sunset else 0.9
-	env.glow_bloom = 0.02
-	env.glow_hdr_threshold = 1.3 if sunset else 1.0   # yalnız emissive/parlaq nöqtələr parıldasın
+	env.glow_intensity = 0.35 if sunset else 0.2
+	env.glow_strength = 0.9
+	env.glow_bloom = 0.0
+	env.glow_hdr_threshold = 1.4   # yalnız günəş, lampa və parlaq əkslər
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.06 if sunset else 1.12
-	env.adjustment_saturation = 1.08 if sunset else 1.18
+	env.adjustment_contrast = 1.14
+	env.adjustment_saturation = 1.22 if sunset else 1.25
 
-	# --- Adi duman (hər iki rejimdə): uzaq fonu səmaya qovuşdurur, günəş tərəfində isti dumanlıq ---
+	# --- Adi duman (bütün rejimlərdə): uzaq fonu səmaya qovuşdurur ---
 	env.fog_enabled = true
 	env.fog_light_color = horizon
-	env.fog_density = 0.0009 if sunset else 0.0005
-	env.fog_sun_scatter = 0.04 if sunset else 0.0
-	env.fog_aerial_perspective = 0.3
+	env.fog_density = 0.0007 if sunset else 0.0006
+	env.fog_sun_scatter = 0.05 if sunset else 0.0
+	env.fog_aerial_perspective = 0.55
 
 	if high:
 		# Qlobal işıq: SDFGI böyük bulvar üçün 4 kaskad, 0.5 m minimal xana (yaxın ~64 m, ümumi ~500 m)
@@ -313,41 +320,34 @@ func _build_environment() -> void:
 		env.ssr_depth_tolerance = 0.2
 		# Yüngül həcmli duman: günəş şüaları (kölgə açıqdır)
 		env.volumetric_fog_enabled = true
-		env.volumetric_fog_density = 0.0015 if sunset else 0.0012
+		env.volumetric_fog_density = 0.0005 if sunset else 0.0006
 		env.volumetric_fog_albedo = Color(1.0, 0.86, 0.7) if sunset else Color(1.0, 1.0, 1.0)
 		env.volumetric_fog_anisotropy = 0.35 if sunset else 0.6   # günəşə doğru səpələnmə (gün batımında zəif: parlama olmasın)
 		env.volumetric_fog_length = 120.0
 		env.volumetric_fog_sky_affect = 0.3   # səmanı ağartmasın
 		env.volumetric_fog_gi_inject = 1.0
 
-	# --- Yüngül versiya (Uyğunluq / OpenGL, 2026-12-22): SDFGI və SSAO yoxdur, şəkil yastı və çox parlaq/sarı
-	# çıxırdı (Intel UHD 770 testi). Ambient, ekspozisiya və doyma azaldılır, glow söndürülür (parlaq dumanlıq).
-	var compat: bool = gs.is_compat()
-	if compat:
-		env.glow_enabled = false
-		env.ambient_light_energy = 0.42 if sunset else 0.45
-		env.tonemap_exposure = 0.6 if sunset else 0.62
-		env.adjustment_contrast = 1.1
-		env.adjustment_saturation = 0.95 if sunset else 1.05
+	if compat:   # Yüngül versiya: SDFGI yoxdur, səma işığı kölgələrə tam düşür (SSAO əvəzinə fasad/küçə shader-lərinin öz kölgəsi var)
+		env.ambient_light_energy = 0.85
+		env.tonemap_exposure = 1.0
+		env.adjustment_contrast = 1.05
+		env.adjustment_saturation = 1.16 if sunset else 1.3
+		if not sunset:   # mavi səma işığı kölgələri göyümtül etməsin
+			env.ambient_light_color = Color(1.0, 0.94, 0.86)
+			env.ambient_light_sky_contribution = 0.55
 		env.fog_sun_scatter = 0.0
-		sky_mat.sky_horizon_color = Color("#e98f5a") if sunset else horizon
-		sky_mat.sun_angle_max = 6.0 if sunset else 20.0
 
 	var we := WorldEnvironment.new()
 	we.environment = env
 	_world.add_child(we)
 
-	# --- Günəş: alçaq, isti; yolun oxu boyunca qabaqdan (üfüqə 16 °, oxdan 12 ° sola) ---
+	# --- Günəş: gün batımında alçaq və isti (yolun oxu boyunca qabaqdan, 12 ° sola), gündüz arxadan ---
 	var sun := DirectionalLight3D.new()
-	sun.light_color = Color(1.0, 0.68, 0.42) if sunset else Color(1.0, 0.93, 0.80)
-	sun.light_energy = (1.3 if sunset else 1.7) * (0.7 if compat else 1.0)
-	sun.rotation_degrees = Vector3(-16.0 if sunset else -50.0, 12.0 if sunset else 140.0, 0.0)
-	sun.shadow_enabled = high
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-	sun.directional_shadow_max_distance = 160.0
-	sun.directional_shadow_blend_splits = true
-	if high:
-		sun.light_angular_distance = 0.5   # yumşaq kölgə kənarları
+	sun.light_color = Color(1.0, 0.66, 0.40) if sunset else Color(1.0, 0.94, 0.84)
+	sun.light_energy = (2.4 if sunset else 2.6) * ((0.36 if sunset else 0.30) if compat else 1.0)   # OpenGL-də kölgəli işıq ayrı keçiddə toplanır
+	sun.rotation_degrees = sun_rot
+	sun.light_volumetric_fog_energy = 0.5
+	_setup_sun_shadow(sun, high)
 	_world.add_child(sun)
 
 	# --- Mərhələ 6.5: yalnız HIGH-da soyuq mavi doldurma işığı (arxadan, kölgəsiz) ---
@@ -360,6 +360,16 @@ func _build_environment() -> void:
 		fill.shadow_enabled = false
 		fill.rotation_degrees = Vector3(-28.0, 192.0, 0.0)   # günəşin əksi istiqaməti: arxadan irəli
 		_world.add_child(fill)
+
+
+## Günəş/ay kölgəsi: HIGH 4 zolaq, 160 m, yumşaq kənar; LOW (v1.2.0) 2 zolaq, 70 m — kölgəsiz şəkil yastı görünürdü.
+func _setup_sun_shadow(l: DirectionalLight3D, high: bool) -> void:
+	l.shadow_enabled = true
+	l.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if high else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	l.directional_shadow_max_distance = 160.0 if high else 70.0
+	l.directional_shadow_blend_splits = high
+	l.shadow_normal_bias = 1.5
+	l.shadow_blur = 1.0
 
 
 ## 7.D.4: gecə səması (şəbəkə ulduzları + ay), sky shader. Ulduzlar yalnız əsas keçiddə (radiance/cubemap-də yox).
@@ -421,10 +431,10 @@ func _build_night_environment(high: bool) -> void:
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_energy = 0.9 if high else 1.3   # LOW-da qlobal işıq olmadığı üçün bir az güclü
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.1
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX
+	env.tonemap_exposure = 1.5
 	if get_node("/root/GameSettings").is_compat():   # Yüngül versiya: SDFGI yoxdur, gecə çox qaranlıq qalırdı
-		env.tonemap_exposure = 1.4
+		env.tonemap_exposure = 1.7
 	env.glow_enabled = true
 	env.glow_intensity = 0.8
 	env.glow_strength = 1.0
@@ -474,10 +484,9 @@ func _build_night_environment(high: bool) -> void:
 	moon.light_energy = 0.45
 	moon.light_volumetric_fog_energy = 0.25   # ay qabaqdandır: tam enerji ilə həcmli dumanda irəli səpələnmə bütün arxa binaları mavi “işıqlı” göstərir
 	moon.basis = Basis.looking_at(-moon_dir, Vector3.UP)
-	moon.shadow_enabled = high
-	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-	moon.directional_shadow_max_distance = 160.0
-	moon.directional_shadow_blend_splits = true
+	_setup_sun_shadow(moon, high)
+	if get_node("/root/GameSettings").is_compat():
+		moon.shadow_enabled = false
 	_world.add_child(moon)
 	# Tramvayın arxası (kamera tərəfi) tamam qaralmasın: HIGH-da çox zəif soyuq doldurma, kölgəsiz
 	if high:
@@ -715,6 +724,8 @@ func _on_result_ready(msg: String, judges: String, score: String) -> void:
 		if not _shots.is_empty():   # "shot" rejimi: nəticə ekranının görüntüsü
 			await get_tree().create_timer(0.8).timeout
 			await _save_shot("99_result")
+		elif Engine.get_write_movie_path() != "":   # treyler yazısı: nəticə ekranı bir az qalsın
+			await get_tree().create_timer(4.0).timeout
 		get_tree().quit()
 
 
@@ -745,11 +756,14 @@ func _save_shot(tag: String) -> void:
 		print("[SHOT] görüntü alınmadı: ", tag)
 		return
 	# hündürlük 720, en pəncərənin nəsbətinə görə (responsiv testdə 4:3 / 21:9 kadrları əyilməsin)
-	img.resize(maxi(1, roundi(720.0 * img.get_width() / maxf(img.get_height(), 1.0))), 720, Image.INTERPOLATE_BILINEAR)
+	# TP_SHOT_FULL=1: öz ölçüsündə (qrafika müqayisəsi üçün), əks halda 720p
+	var full := OS.get_environment("TP_SHOT_FULL") != ""
+	if not full:
+		img.resize(maxi(1, roundi(720.0 * img.get_width() / maxf(img.get_height(), 1.0))), 720, Image.INTERPOLATE_BILINEAR)
 	var shots_dir := ProjectSettings.globalize_path("res://.godot/mcp-screenshots")
 	DirAccess.make_dir_recursive_absolute(shots_dir)
 	var file_path := "%s/shot_%s.jpg" % [shots_dir, tag]
-	img.save_jpg(file_path, 0.85)
+	img.save_jpg(file_path, 0.95 if full else 0.85)
 	print("[SHOT] ", file_path)
 
 

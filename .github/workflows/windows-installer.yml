@@ -1,6 +1,6 @@
 # Release-dəki portativ Windows zip-lərindən Inno Setup quraşdırıcıları (Setup.exe) yığır
 # və onları həmin release-ə əlavə edir: Standart və (varsa) Yüngül versiya.
-# Əl ilə:  gh workflow run windows-installer.yml -f tag=v1.1.0
+# Əl ilə:  gh workflow run windows-installer.yml -f tag=v1.2.0
 name: Windows quraşdırıcısı
 
 on:
@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release teqi (məs. v1.1.0)"
+        description: "Release teqi (məs. v1.2.0)"
         required: true
 
 permissions:

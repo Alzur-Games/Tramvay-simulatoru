@@ -1,6 +1,8 @@
 extends Node
 ## Settings (autoload): əhval, keyfiyyət, qrafik məzmun. user://settings.cfg faylında saxlanılır.
 
+const Gfx := preload("res://scripts/gfx.gd")
+
 signal changed
 
 enum Mood { DAY = 0, SUNSET = 1, NIGHT = 2 }
@@ -168,6 +170,7 @@ func _apply_render_scale() -> void:
 	var h := float(maxi(vp.size.y, 1))
 	var s := clampf(float(RENDER_HEIGHT[int(quality)]) / h, 0.25, 1.0)
 	vp.scaling_3d_scale = s
+	Gfx.apply_viewport(vp, is_high(), is_compat())
 	# Uyğunluq (OpenGL) rejimində FSR yoxdur — orada həmişə bilinear
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if (s < 0.999 and not is_compat()) else Viewport.SCALING_3D_MODE_BILINEAR
 

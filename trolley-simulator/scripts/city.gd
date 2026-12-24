@@ -29,6 +29,7 @@ const PROP_ZONE := Vector2(-3.0, 30.0)
 const SHELTER_POS := Vector3(11.8, 0.0, -32.0)
 const FONT_PATH := "res://assets/fonts/font.ttf"
 const PersonScript := preload("res://scripts/person.gd")
+const Gfx := preload("res://scripts/gfx.gd")
 ## Svetofor dövrü (san.): qırmızı -> yaşıl -> sarı
 const SIG_RED := 6.0
 const SIG_GREEN := 5.0
@@ -40,9 +41,6 @@ const LENS_OFF_DIM := 0.25
 ## 7.D.3: sıx şəhər. Ön binaların ölçülmüş hündürlüyü 17.4 (bld_c) / 20.9 (bld_a) / 24.4 m (bld_b).
 const DENSE_X0 := 25.5           # arxa blokların daxili kənarı (ön cərgə x=14..23, 2.5 m boşluq)
 const DENSE_Z_END := 340.0       # şəhər torpağı z=350-də bitir
-const WIN_CELLS := 8             # pəncərə teksturası: 8x8 xana, xana = 3.3 m (mərtəbə hündürlüyü)
-const WIN_PX := 32
-const WIN_TILE := 26.4           # teksturanın dünya ölçüsü (8 x 3.3 m)
 const TOWER_SPOTS := [Vector2(-95.0, 760.0), Vector2(150.0, 920.0)]   # Alov Qüllələri, TV qülləsi
 const TOWER_CLEAR := 40.0
 ## 7.D.4: gecə dumanının/ufqun rəngi (game.gd _build_night_environment fog_light_color ilə eyni)
@@ -79,14 +77,11 @@ const FACADE_SHOP_MAX_FILLER := 8
 const FACADE_Z_RANGE := 110.0
 const FACADE_OFFSET := 0.03
 
-static var _win_tex: ImageTexture = null        # pəncərə albedo (bütün şəhər nüsxələri paylaşır)
-static var _win_emit_tex: ImageTexture = null   # pəncərə emissive maskası (7.D.4 gecəsi üçün hazır, indi söndürülüdür)
 
 var _scenes := {}
 var _walkers: Array = []         # səkidə gednələr: {n, zmin, zmax, dir}
 var _lens_mats := {}             # svetofor linzaları: "red" / "amber" / "green" -> material
 var _sig_t := 0.0
-var _paving_mat: StandardMaterial3D = null
 var _bridge_root: Node3D = null  # 7.D.1: körpü (yalnız uses_bridge ssenarilərində görünür)
 var _filler: Node3D = null       # 7.D.1: körpüsüz ssenarilərdə körpü aralığını dolduran bina/lampa/ağaclar
 var _gap_from := {}              # side -> körpü aralığından əvvəl son binanın bitdiyi z (bax: _build_buildings)
@@ -179,7 +174,7 @@ func _add_lamp_light(lamp: Node3D, z: float, high: bool) -> void:
 			return
 		light.light_energy = 3.5
 		light.omni_range = 18.0
-		light.shadow_enabled = high and z >= -52.0 and z <= 36.0
+		light.shadow_enabled = high and not get_node("/root/GameSettings").is_compat() and z >= -52.0 and z <= 36.0
 	else:
 		if not high:
 			light.free()
@@ -260,32 +255,26 @@ func _light_lamp_bulb(n: Node3D) -> void:
 			mi.set_surface_override_material(i, _lamp_bulbs[base])
 
 
-## 7.D.4 / 2026-12-17: gecə əhvalda ön cərgə binaların (GLB) "bld_glass" materialı bld_glass_night.gdshader ilə əvəzlənir:
-## hər pəncərə (modelin öz koordinatında bay x mərtəbə xanası) bütöv yanır və ya sönükdür (əvvəlki dünya maskası pəncərələrlə üst-üstə düşmürdü).
-## Material nushaları bir dəfə yaradılır (klüc = mənbə material), bütün binalar paylaşır.
-var _glass_night := {}
+## Pəncərələr (window.gdshader, v1.2.0): çərçivə, arxasında saxta otaq, pərdə, səma əksi. Yanan pəncərələrin payı əhvala görə.
+## Hər variantın (dam hündürlüyü) materialı bir dəfə yaranır, bütün binalar paylaşır.
+var _glass_mats := {}
 func _light_windows(bld: Node3D) -> void:
-	if int(get_node("/root/GameSettings").mood) != 2:
-		return
-	_window_textures()
+	var mood := int(get_node("/root/GameSettings").mood)
+	var ek := 3.5 if get_node("/root/GameSettings").is_compat() else 1.0   # OpenGL-də emissiya xeyli zəif çıxır
 	for n in bld.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		if mi.mesh == null:
 			continue
+		var top := snappedf(mi.mesh.get_aabb().end.y - 2.7, 0.1)
 		for i in mi.mesh.get_surface_count():
 			var base := mi.mesh.surface_get_material(i) as StandardMaterial3D
 			if base == null or not base.resource_name.begins_with("bld_glass"):
 				continue
-			if not _glass_night.has(base):
-				# 2026-12-17: dünya koordinatlı maska əvəzinə hər pəncərə bütöv yanır / sönükdür (bax: bld_glass_night.gdshader)
-				var m := ShaderMaterial.new()
-				m.shader = load("res://scripts/bld_glass_night.gdshader") as Shader
-				m.set_shader_parameter("albedo", Color(base.albedo_color.r, base.albedo_color.g, base.albedo_color.b))
-				m.set_shader_parameter("roughness", base.roughness)
-				m.set_shader_parameter("metallic", base.metallic)
-				m.set_shader_parameter("bay", AIRCON_BAY)
-				_glass_night[base] = m
-			mi.set_surface_override_material(i, _glass_night[base])
+			if not _glass_mats.has(top):
+				_glass_mats[top] = Gfx.mat("window", {"noise": Gfx.tex("noise.png"), "bay": AIRCON_BAY, "roof_y": top,
+					"lit_chance": [0.0, 0.16, 0.36][mood], "ground_chance": [0.10, 0.30, 0.30][mood],
+					"lit_energy": [0.5, 1.4, 1.5][mood] * ek, "day": [0.22, 0.07, 0.006][mood] * ek})
+			mi.set_surface_override_material(i, _glass_mats[top])
 
 
 ## 7.D.5 (c): binanın fasadına kondisioner (bld çevrilmiş node-dur: yerli +Z yola baxır, nüsxənin də ön tərəfi +Z).
@@ -412,7 +401,7 @@ func _build_ground() -> void:
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(700, 700)
 	g.mesh = pm
-	g.material_override = _wet_stone(true)   # yol: yaş daş kərpic döşəmə (bax: wet_stone.gdshader)
+	g.material_override = _wet_stone(true)   # yol: daş döşəmə (bax: street.gdshader)
 	add_child(g)
 
 
@@ -431,7 +420,7 @@ func _build_sidewalks() -> void:
 		cm.size = Vector3(0.3, 0.2, Z_MAX - Z_MIN)
 		curb.mesh = cm
 		curb.position = Vector3(side * 7.95, 0.1, (Z_MAX + Z_MIN) / 2.0)
-		curb.material_override = _mat(Color("#bdb6aa"))
+		curb.material_override = _curb()
 		add_child(curb)
 
 
@@ -472,19 +461,33 @@ func _paint_building(bld: Node3D) -> void:
 		var mi := n as MeshInstance3D
 		if mi.mesh == null:
 			continue
+		var box := mi.mesh.get_aabb()
+		var hw := snappedf(box.size.x * 0.5, 3.3 * 0.5)                      # 9.9 / 6.6 / 13.2 (haşiyə 0.2 m qalxır)
+		var top := snappedf(box.end.y - 2.7, 0.1)                            # divarın yuxarısı: 18.2 / 21.7 / 14.7
 		for i in mi.mesh.get_surface_count():
 			var base := mi.mesh.surface_get_material(i) as StandardMaterial3D
 			if base == null:
 				continue
-			var dark := base.resource_name.begins_with("bld_dark")
-			if not dark and not base.resource_name.begins_with("bld_stone"):
+			var nm := base.resource_name
+			var kind := -1
+			if nm.begins_with("bld_stone"):
+				kind = 0
+			elif nm.begins_with("bld_dark"):
+				kind = 1
+			elif nm.begins_with("bld_light"):
+				kind = 2
+			elif nm.begins_with("bld_roof"):
+				kind = 3
+			if kind < 0:
 				continue
-			var key := [base, _paint_idx]
+			var key := [kind, hw, _paint_idx if kind < 2 else 0]
 			if not _paint_mats.has(key):
-				var m := base.duplicate() as StandardMaterial3D
-				m.albedo_color = col * DARK_FACTOR if dark else col
-				m.albedo_color.a = 1.0
-				_paint_mats[key] = m
+				var roof := kind == 3
+				_paint_mats[key] = Gfx.mat("facade", {
+					"alb": Gfx.tex("roof_alb.jpg" if roof else "plaster_alb.jpg"), "nrh": Gfx.tex("roof_nrh.png" if roof else "plaster_nrh.png"),
+					"noise": Gfx.tex("noise.png"), "kind": kind, "half_w": hw, "top_y": top,
+					"color": Color("#59626d") if roof else (col * DARK_FACTOR if kind == 1 else col),
+					"tile": 3.2 if roof else 2.6, "normal_k": 1.0 if roof else 1.6})
 			mi.set_surface_override_material(i, _paint_mats[key])
 
 
@@ -512,8 +515,36 @@ func _build_buildings() -> void:
 				_light_windows(bld)
 				_add_aircon(bld, w, z + w / 2.0, false)
 				_add_facade(bld, w, z + w / 2.0, false)
+				_add_gap(side, z + w + 0.2)
 			z += w + 0.4
 		_row_end[side] = z
+
+
+## v1.2.0: iki bina arasındakı 0.4 m yarıq (arxadakı açıq divar işıqlı zolaq kimi görünürdü): tünd divar + yağış borusu.
+var _gap_mat: StandardMaterial3D = null
+var _pipe_mat: StandardMaterial3D = null
+func _add_gap(side: float, z: float) -> void:
+	if _gap_mat == null:
+		_gap_mat = _mat(Color(0.20, 0.185, 0.17), 0.95)
+		_pipe_mat = _mat(Color(0.30, 0.31, 0.32), 0.45)
+	var wall := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.3, 14.6, 0.42)
+	wall.mesh = bm
+	wall.position = Vector3(side * (ROW_X + 0.30), 7.3, z)
+	wall.material_override = _gap_mat
+	add_child(wall)
+	var pipe := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.07
+	cm.bottom_radius = 0.07
+	cm.height = 14.4
+	cm.radial_segments = 8
+	cm.rings = 1
+	pipe.mesh = cm
+	pipe.position = Vector3(side * (ROW_X + 0.06), 7.35, z)
+	pipe.material_override = _pipe_mat
+	add_child(pipe)
 
 
 ## Lampaların z mövqeləri: sol cərgə -112 + 32k, sağ cərgə -96 + 32k; körpü zonası buraxılır.
@@ -594,9 +625,29 @@ func _build_props() -> void:
 
 ## Ağaclar səkilərdə x=±11: 3 variant, hər variant üçün bir MultiMeshInstance3D. LOW rejimində iki dəfə seyrək.
 ## 7.D.5 (f): öz realistik ağacımız (tree_real_<v>.glb, yarpaq kartları); yoxdursa köhnə prosedur tree_<v>.
+## v1.2.0: "b" (sütun kimi nazik ağac) pis görünürdü, yerinə "c" daha böyük miqyasda; yarpaqlar leaf.gdshader ilə.
+const TREE_SCALE_B := 1.35
+var _tree_cache := {}
 func _tree_mesh(v: String) -> Mesh:
+	if v == "b":
+		v = "c"
+	if _tree_cache.has(v):
+		return _tree_cache[v]
 	var m := _mesh_of("tree_real_" + v)
-	return m if m != null else _mesh_of("tree_" + v)
+	if m == null:
+		m = _mesh_of("tree_" + v)
+	if m != null:
+		m = m.duplicate() as Mesh
+		var c := Vector3(-0.25, 5.4, 0.05) if v == "a" else Vector3(-0.25, 3.2, 0.15)
+		var rad := Vector3(3.8, 3.2, 3.9) if v == "a" else Vector3(2.7, 1.8, 2.7)
+		for i in m.get_surface_count():
+			var base := m.surface_get_material(i) as StandardMaterial3D
+			if base == null or not base.resource_name.begins_with("tree_leaf") or base.albedo_texture == null:
+				continue
+			m.surface_set_material(i, Gfx.mat("leaf", {"tex": base.albedo_texture, "noise": Gfx.tex("noise.png"),
+				"center": c, "radius": rad, "tint": Vector3(1.15, 1.12, 1.0) * (0.75 if base.resource_name.ends_with("_in") else 1.0)}))
+	_tree_cache[v] = m
+	return m
 
 
 func _build_trees() -> void:
@@ -626,7 +677,7 @@ func _build_trees() -> void:
 			var v := 0 if r < 0.4 else (1 if r < 0.75 else 2)
 			if meshes[v] == null:
 				continue
-			var sc := rng.randf_range(0.85, 1.1) if v == 0 else rng.randf_range(0.9, 1.25)
+			var sc := rng.randf_range(0.85, 1.1) if v == 0 else rng.randf_range(0.9, 1.25) * (TREE_SCALE_B if v == 1 else 1.0)
 			var rot_basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc, sc, sc))
 			xforms[v].append(Transform3D(rot_basis, Vector3(side * 11.0, 0.0, tz)))
 	for v in 3:
@@ -717,7 +768,7 @@ func _build_filler() -> void:
 			var v := 0 if r < 0.4 else (1 if r < 0.75 else 2)
 			if meshes[v] == null:
 				continue
-			var sc := trng.randf_range(0.85, 1.1) if v == 0 else trng.randf_range(0.9, 1.25)
+			var sc := trng.randf_range(0.85, 1.1) if v == 0 else trng.randf_range(0.9, 1.25) * (TREE_SCALE_B if v == 1 else 1.0)
 			var rot_basis := Basis(Vector3.UP, trng.randf() * TAU).scaled(Vector3(sc, sc, sc))
 			xforms[v].append(Transform3D(rot_basis, Vector3(side * 11.0, 0.0, tz)))
 	for v in 3:
@@ -751,7 +802,7 @@ func _build_dense_city() -> void:
 	var high: bool = gs.is_high()
 	var sunset: bool = int(gs.mood) == 1
 	var night: bool = int(gs.mood) == 2
-	var haze := Color("#f6a35e") if sunset else (NIGHT_FOG if night else Color("#aecbea"))   # game.gd _build_environment horizon ilə eyni
+	var haze := Color(0.80, 0.60, 0.48) if sunset else (NIGHT_FOG if night else Color(0.62, 0.74, 0.88))   # game.gd _build_environment horizon ilə eyni
 	var tints: Array = []
 	if sunset:
 		tints = [Color("#d9c3a3"), Color("#c9b08e"), Color("#bfa88b"), Color("#d8b89a"), Color("#b9a79a"), Color("#c7b6a7"), Color("#8e96a0")]
@@ -791,7 +842,7 @@ func _build_dense_city() -> void:
 		cbm.size = Vector3(0.3, 0.2, DENSE_Z_END - Z_MAX)
 		cu.mesh = cbm
 		cu.position = Vector3(side * 7.95, 0.1, (Z_MAX + DENSE_Z_END) / 2.0)
-		cu.material_override = _mat(Color("#bdb6aa"))
+		cu.material_override = _curb()
 		root.add_child(cu)
 	# (2) Arxa bloklar: cərgə 1 x=25.5..43.5 (26–44 m), cərgə 2 x=46.5..70.5 (34–54 m): dam xətti qat-qat görünür
 	var n_rows := 2 if high else 1
@@ -868,63 +919,11 @@ func _add_boxes(parent: Node3D, items: Array, mat: Material) -> void:
 	parent.add_child(mmi)
 
 
-## Pəncərə materialı: dünya koordinatlı triplanar, albedo = divar x instance rəngi. Gecə (7.D.4): emissive maskası yanır.
+## Arxa plan binalarının materialı (dense_city.gdshader): pəncərələr shader-də hesablanır, gecə bəziləri yanır.
 func _dense_mat(night: bool = false) -> Material:
-	_window_textures()
-	# Shader həmişə (2026-12-17): damlarda pəncərə yoxdur, yalnız yan divarlarda; emissive yalnız gecə (məsafə ilə zəifləyir).
-	# Əvvəl gündüz StandardMaterial3D triplanar idi və damlarda da pəncərə görünürdü. Shader yoxdursa StandardMaterial3D ehtiyatı.
-	var sh := load("res://scripts/dense_city.gdshader") as Shader
-	if sh != null:
-		var sm := ShaderMaterial.new()
-		sm.shader = sh
-		sm.set_shader_parameter("albedo_tex", _win_tex)
-		sm.set_shader_parameter("emit_tex", _win_emit_tex)
-		sm.set_shader_parameter("tile", WIN_TILE)
-		sm.set_shader_parameter("emit_energy", 0.85 if night else 0.0)
-		return sm
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = _win_tex
-	m.vertex_color_use_as_albedo = true
-	m.roughness = 0.9
-	m.uv1_triplanar = true
-	m.uv1_world_triplanar = true
-	m.uv1_scale = Vector3.ONE * (1.0 / WIN_TILE)
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	m.emission_enabled = night
-	m.emission_texture = _win_emit_tex
-	m.emission = Color(1.0, 0.8, 0.5)
-	m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
-	m.emission_energy_multiplier = 0.85
-	return m
-
-
-## 8x8 xana (xana 32 px = 3.3 m): açıq divar, mərtəbə zolağı, tünd mavi-boz pəncərə (bəzisi daha parlaq).
-## Emissive maskası: pəncərələrin ~35 %-i işıqlı. Bir dəfə yaranır (static).
-func _window_textures() -> void:
-	if _win_tex != null:
-		return
-	var n := WIN_CELLS * WIN_PX
-	var img := Image.create(n, n, true, Image.FORMAT_RGBA8)
-	img.fill(Color(0.92, 0.92, 0.92))
-	var em := Image.create(n, n, true, Image.FORMAT_RGBA8)
-	em.fill(Color.BLACK)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 9
-	for cy in WIN_CELLS:
-		for cx in WIN_CELLS:
-			img.fill_rect(Rect2i(cx * WIN_PX, cy * WIN_PX, WIN_PX, 2), Color(0.74, 0.74, 0.74))   # mərtəbə zolağı
-			var r := Rect2i(cx * WIN_PX + 7, cy * WIN_PX + 7, 18, 19)
-			var k := rng.randf_range(0.75, 1.25)
-			var win := Color(0.26 * k, 0.31 * k, 0.38 * k)
-			if rng.randf() < 0.15:
-				win = Color(0.5, 0.56, 0.62)
-			img.fill_rect(r, win)
-			if rng.randf() < 0.35:
-				em.fill_rect(r, Color(1.0, 0.82, 0.55))
-	img.generate_mipmaps()
-	em.generate_mipmaps()
-	_win_tex = ImageTexture.create_from_image(img)
-	_win_emit_tex = ImageTexture.create_from_image(em)
+	var sunset: bool = int(get_node("/root/GameSettings").mood) == 1
+	return Gfx.mat("dense_city", {"noise": Gfx.tex("noise.png"), "emit_energy": 0.8 if night else (0.5 if sunset else 0.0),
+		"lit_chance": 0.32 if night else 0.10})
 
 
 ## Uzaq fon: Alov Qüllələri və TV qülləsi (real miqyas, yüzlərlə metr aralıda, kölgəsiz).
@@ -1051,64 +1050,17 @@ func _process(delta: float) -> void:
 			lm.albedo_color = Color(lit.r * LENS_OFF_DIM, lit.g * LENS_OFF_DIM, lit.b * LENS_OFF_DIM, lit.a)
 
 
-## Yaş daş materialı (shader): road=true -> yol kərpici (kiçik daşlar, çox yaş, böyük gölməçələr),
-## false -> səki plitəsi (0.6 m, az yaş). Hər növ üçün material bir dəfə yaranır.
+## Yol və səki materialı (street.gdshader, real tekstura). Hər növ üçün bir dəfə yaranır; yaşlıq əhvaldan asılıdır.
 var _wet_mats := {}
 func _wet_stone(road: bool) -> Material:
-	if _wet_mats.has(road):
-		return _wet_mats[road]
-	var sh := load("res://scripts/wet_stone.gdshader") as Shader
-	if sh == null:
-		return _mat(Color("#6a6660")) if road else _paving(Color("#9a9184"))   # shader yoxdursa köhnə material
-	var m := ShaderMaterial.new()
-	m.shader = sh
-	if road:
-		m.set_shader_parameter("stone_a", Color("#4a4541"))
-		m.set_shader_parameter("stone_b", Color("#6e675e"))
-		m.set_shader_parameter("cell", Vector2(0.5, 0.25))
-		m.set_shader_parameter("stagger", 1.0)
-		m.set_shader_parameter("wetness", 0.85)
-		m.set_shader_parameter("puddle_amount", 0.4)
-	else:
-		m.set_shader_parameter("stone_a", Color("#988f82"))
-		m.set_shader_parameter("stone_b", Color("#b3aa9b"))
-		m.set_shader_parameter("cell", Vector2(0.6, 0.6))
-		m.set_shader_parameter("stagger", 0.0)
-		m.set_shader_parameter("wetness", 0.55)
-		m.set_shader_parameter("puddle_amount", 0.18)
-		m.set_shader_parameter("seam_width", 0.05)
-	_wet_mats[road] = m
-	return m
+	return _street("road" if road else "sidewalk")
 
 
-## Səki üçün prosedural daş plita teksturası: 4x4 plita (hər biri azca fərqli ton), tünd tikiş.
-## Dünya koordinatlarında üçbucaqlı (triplanar) tətbiq olunur: 2.4 m-də bir təkrar, plita ~0.6 m.
-func _paving(base: Color) -> StandardMaterial3D:
-	if _paving_mat != null:
-		return _paving_mat
-	var n := 128
-	var cell := 32
-	var img := Image.create(n, n, true, Image.FORMAT_RGBA8)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 5
-	for cy in 4:
-		for cx in 4:
-			var slab := base.lightened(rng.randf_range(0.0, 0.08)) if rng.randf() < 0.5 else base.darkened(rng.randf_range(0.0, 0.1))
-			for y in cell:
-				for x in cell:
-					var c := slab
-					if x < 2 or y < 2:
-						c = base.darkened(0.45)   # tikiş
-					else:
-						c = slab.darkened(rng.randf_range(0.0, 0.03))
-					img.set_pixel(cx * cell + x, cy * cell + y, c)
-	img.generate_mipmaps()
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = ImageTexture.create_from_image(img)
-	m.roughness = 0.9
-	m.uv1_triplanar = true
-	m.uv1_world_triplanar = true
-	m.uv1_scale = Vector3.ONE * (1.0 / 2.4)
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	_paving_mat = m
-	return m
+func _curb() -> Material:
+	return _street("curb")
+
+
+func _street(kind: String) -> Material:
+	if not _wet_mats.has(kind):
+		_wet_mats[kind] = Gfx.street(kind, int(get_node("/root/GameSettings").mood))
+	return _wet_mats[kind]

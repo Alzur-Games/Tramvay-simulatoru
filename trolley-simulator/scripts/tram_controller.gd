@@ -8,6 +8,7 @@ const SECTION_COUNT := 5
 const PITCH := 4.0            # seksiyaların mərkəzləri arası məsafə
 const YELLOW := Color("#F2B705")
 const GRAPHITE := Color("#2b2e33")
+const Gfx := preload("res://scripts/gfx.gd")
 const ROOF_COLOR := Color("#3a3b3e")   # dam: isti qrafit (əvvəl mavimtıl/bənövşəyi idi)
 const SIGN_ENERGY := 1.0      # lövhənin emissive enerjisi (3.0 idi: bloom yazını solğun göstərirdi)
 
@@ -16,13 +17,14 @@ const SIGN_ENERGY := 1.0      # lövhənin emissive enerjisi (3.0 idi: bloom yaz
 const REAL_KINDS := ["head", "mid", "tail"]
 const REAL_CENTERS := [5.075, 15.325, 25.25]
 const REAL_LENGTHS := [10.15, 10.35, 9.5]
-const ROOF_COLOR_REAL := Color("#9a9ea3")   # paftada dam açıq boz
+const ROOF_COLOR_REAL := Color("#85898e")   # paftada dam açıq boz
 ## Real model: oynaqda körük (iki hissənin orta bucaqı ilə dönür, döngənin xarici tərəfində açılan pazı örtür)
 const JOINT_SIZE := Vector3(2.66, 2.85, 1.1)
 const JOINT_Y := 1.75
 const JOINT_COLOR := Color("#5e6166")
 
 var _real := false
+var _paint := {}               # boya materialları (seksiyalar paylaşır)
 var _n := SECTION_COUNT
 var _off: Array = []          # hər seksiyanın mərkəzinin qabaq ucundan məsafəsi
 var route := PackedVector2Array()
@@ -90,7 +92,7 @@ func _add_night_lights() -> void:
 	spot.spot_range = 55.0
 	spot.spot_angle = 34.0
 	spot.spot_attenuation = 0.8
-	spot.shadow_enabled = high
+	spot.shadow_enabled = high and not gs.is_compat()
 	_secs[0].add_child(spot)
 	var strip_mat := StandardMaterial3D.new()
 	strip_mat.albedo_color = Color(1.0, 0.92, 0.7)
@@ -170,22 +172,32 @@ func _build_model(sec: Node3D, k: int) -> bool:
 
 ## Bütün mesh-lərdə "roof" materialının rəngini sarı-qrafit palitraya uyğunlaşdırır.
 func _tune_roof(sec: Node3D) -> void:
+	# v1.2.0: gövdə laklı boya (clearcoat) + toz, dam panel birləşmələri + his (tram_paint.gdshader)
 	for n in sec.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		if mi.mesh == null:
 			continue
 		for i in mi.mesh.get_surface_count():
 			var mat := mi.mesh.surface_get_material(i) as StandardMaterial3D
-			if mat != null and mat.resource_name == "tram_roof":
-				mat.albedo_color = ROOF_COLOR_REAL if _real else ROOF_COLOR
-				var night_roof: bool = int(get_node("/root/GameSettings").mood) == 2
-				mat.roughness = 0.85 if night_roof else 0.55   # 7.D.4c: gecədə mat dam, ay/fara parıltısı azalır
-				mat.metallic = 0.0 if night_roof else 0.25
+			if mat == null or not (mat.resource_name in ["tram_roof", "tram_body", "tram_skirt"]):
+				continue
+			if not _paint.has(mat.resource_name):
+				var p := {"noise": Gfx.tex("noise.png")}
+				match mat.resource_name:
+					"tram_roof":
+						p.merge({"color": ROOF_COLOR_REAL if _real else ROOF_COLOR, "rough": 0.55, "dirt": 0.75, "roof": true})
+					"tram_body":
+						p.merge({"color": mat.albedo_color, "rough": 0.38, "coat": 0.8, "dirt": 0.55})
+					_:
+						p.merge({"color": mat.albedo_color, "rough": 0.6, "dirt": 0.9})
+				_paint[mat.resource_name] = Gfx.mat("tram_paint", p)
+			mi.set_surface_override_material(i, _paint[mat.resource_name])
 
 
 ## Real model: gecə salon pəncərələri zəif isti işıqla parlayır (emissive), gündüz söndürülür (material GLB-dən paylaşılır, hər iki halda yazılır).
 func _tune_glass(sec: Node3D) -> void:
-	var night: bool = int(get_node("/root/GameSettings").mood) == 2
+	# v1.2.0: tram_glass.gdshader — salonun içi (oturacaq, dirək, tavan işığı) görünür
+	var gs = get_node("/root/GameSettings")
 	for n in sec.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		if mi.mesh == null:
@@ -193,9 +205,9 @@ func _tune_glass(sec: Node3D) -> void:
 		for i in mi.mesh.get_surface_count():
 			var mat := mi.mesh.surface_get_material(i) as StandardMaterial3D
 			if mat != null and mat.resource_name == "tram_glass":
-				mat.emission_enabled = night
-				mat.emission = Color(1.0, 0.82, 0.5)
-				mat.emission_energy_multiplier = 0.4
+				if not _paint.has("tram_glass"):
+					_paint["tram_glass"] = Gfx.mat("tram_glass", {"lit": [0.0, 0.35, 1.0][int(gs.mood)], "ek": 3.0 if gs.is_compat() else 1.0})
+				mi.set_surface_override_material(i, _paint["tram_glass"])
 
 
 ## Baş seksiyanın "tram_sign" materialının emissive enerjisini azaldır (yazı kontrastı üçün).
