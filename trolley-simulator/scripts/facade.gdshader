@@ -1,8 +1,8 @@
 shader_type spatial;
 // Ön cərgə binaların daş/suvaq səthləri (v1.2.0). GLB-lərdə UV yoxdur: tekstura modelin öz koordinatında normal istiqamətinə görə
-// proyeksiya olunur. Binanın ölçüləri məlumdur (bay 3.3 m, mərtəbə 3.5 m), ona görə sıxılma kölgəsi, pəncərə altı su izləri, künc daşları
-// və birinci mərtəbənin rust daş bölgüsü riyazi hesablanır: həndəsə artmır, SSAO olmayan Yüngül versiyada da dərinlik görünür.
-// kind: 0 divar (suvaq), 1 aşağı mərtəbə (rust daş), 2 haşiyə/karniz, 3 dam (şifer)
+// proyeksiya olunur. Binanın ölçüləri məlumdur (bay 3.3 m, mərtəbə 3.5 m), ona görə sıxılma kölgəsi, pəncərə altı su izləri, sokol
+// və kir izləri riyazi hesablanır: həndəsə artmır, SSAO olmayan Yüngül versiyada da dərinlik görünür.
+// kind: 0 divar (suvaq), 1 aşağı mərtəbə (hamar daş üzlük, sokol), 2 haşiyə/karniz, 3 dam (şifer)
 
 uniform sampler2D alb : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D nrh : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -81,56 +81,25 @@ void fragment() {
 				if (fl < 1.5) {
 					ao *= 1.0 - 0.35 * (1.0 - smoothstep(4.6, 5.0, lp.y));
 				}
-				// künc daşları (quoin): növbələşən uzun/qısa blok
-				float row = floor(lp.y / 0.5);
-				float ql = mod(row, 2.0) < 0.5 ? 0.75 : 0.48;
-				float ex = half_w - abs(lp.x);
-				if (ex < ql) {
-					vec2 e = vec2(min(ql - ex, ex + 0.3), min(fract(lp.y / 0.5), 1.0 - fract(lp.y / 0.5)) * 0.5);
-					float g = 1.0 - smoothstep(0.012, 0.012 + max(0.018, fw), min(e.x, e.y));
-					c = mix(trim * mix(1.0, l, 0.9) * mix(0.86, 1.06, hash21(vec2(row, floor(seed.z)))), c * 0.55, g * 0.7);
-				}
 			}
 			if (!front) {
-				// yan (qonşu) divar: suvaqsız əhəng daşı hörgü (aqlay), mərtəbə xətləri
-				vec2 cs = vec2(0.62, 0.31);
-				float rw = floor(p.y / cs.y);
-				vec2 u = vec2(p.x + mod(rw, 2.0) * 0.31, p.y);
-				vec2 f = fract(u / cs) * cs;
-				vec2 e2 = min(f, cs - f);
-				float aa = max(0.012, fw);
-				float g = 1.0 - smoothstep(0.006, 0.006 + aa, min(e2.x, e2.y));
-				float fade = 1.0 - smoothstep(0.05, 0.22, fw);
-				vec3 st = mix(trim, color, 0.35) * 0.86 * mix(0.88, 1.08, big) * mix(1.0, l, 0.9);
-				st *= mix(1.0, mix(0.78, 1.14, hash21(floor(u / cs) + floor(seed.xz))), fade);
-				c = st * (1.0 - 0.42 * g * fade);
-				nn *= 1.6;
-				ao *= 1.0 - 0.25 * (1.0 - smoothstep(0.0, 0.25, abs(fy - 0.12)));
+				// yan divar: hamar suvaq, mərtəbə xətti çox zəif, su izləri (v1.3.0: kərpic kimi görünən hörgü çıxarıldı)
+				c *= mix(0.86, 1.02, big);
+				ao *= 1.0 - 0.16 * (1.0 - smoothstep(0.0, 0.10, abs(fy - 0.12)));
 				ao *= mix(0.6, 1.0, smoothstep(0.0, 2.2, lp.y));
-				dirty += smoothstep(0.45, 0.95, streak) * 0.35;
+				dirty += smoothstep(0.70, 1.0, streak) * 0.16;
 			}
 			// damın karnizi altında kölgə və yağış zolaqları
 			float under_top = 1.0 - smoothstep(0.0, 1.1, top_y - lp.y);
 			ao *= 1.0 - 0.45 * under_top;
-			dirty += (1.0 - smoothstep(0.0, 4.5, top_y - lp.y)) * smoothstep(0.55, 0.95, streak) * 0.7;
+			dirty += (1.0 - smoothstep(0.0, 4.5, top_y - lp.y)) * smoothstep(0.62, 1.0, streak) * (front ? 0.5 : 0.25);
 			dirty += smoothstep(0.72, 0.98, big) * 0.25;
 		} else if (kind == 1) {
-			// rust daş: 0.52 m cərgə, 1.1 m blok, V-tikiş
-			float rh = 0.525;
-			float row = floor(lp.y / rh);
-			vec2 cell = vec2(1.1, rh);
-			vec2 u = vec2(p.x + mod(row, 2.0) * 0.55, lp.y);
-			vec2 id = floor(u / cell);
-			vec2 f = fract(u / cell) * cell;
-			vec2 e2 = min(f, cell - f);
-			float aa = max(0.02, fw * 1.2);
-			float gx = 1.0 - smoothstep(0.012, 0.012 + aa, e2.x);
-			float gy = 1.0 - smoothstep(0.016, 0.016 + aa, e2.y);
-			float fade = 1.0 - smoothstep(0.08, 0.35, fw);
-			c *= mix(1.0, mix(0.88, 1.10, hash21(id + floor(seed.xz))), fade);
-			c *= 1.0 - 0.55 * max(gx, gy) * fade;
-			nn.x += (f.x < cell.x * 0.5 ? -1.0 : 1.0) * gx * 0.7 * fade;
-			nn.y += (f.y < cell.y * 0.5 ? -1.0 : 1.0) * gy * 0.7 * fade;
+			// aşağı mərtəbə: hamar daş üzlük, yalnız sokol xətti (v1.3.0: blok tikişləri kərpic kimi görünürdü)
+			float sk = 1.0 - smoothstep(0.012, 0.012 + max(0.02, fw), abs(lp.y - 0.62));
+			c *= lp.y < 0.62 ? 0.74 : 1.0;
+			c *= 1.0 - 0.45 * sk;
+			nn.y += sk * (lp.y > 0.62 ? 0.8 : -0.8);
 			dirty += (1.0 - smoothstep(0.0, 1.3, lp.y + (mid - 0.5) * 0.9)) * 0.85;   // yerdən sıçrayan palçıq
 			ao *= mix(0.55, 1.0, smoothstep(0.0, 0.7, lp.y));
 			ao *= 1.0 - 0.45 * smoothstep(3.55, 4.1, lp.y);                      // karniz altı

@@ -1,267 +1,80 @@
 extends Control
-## HUD (referans lövhədəki UI): ssenari kartı, taymer və zolaq, 5 / 1 sayğacı, mini xəritə,
-## "Qolu Çək" (mavi) və "Adamı İtələ" (qırmızı) düymələri, alt göstəriş, banner, zərbə alovu.
-## Hamısı kodla qurulur. game.gd bu skriptin show_* / tick / set_* funksiyalarını çağırır.
+## Ana ekran və qaçış HUD-u (v1.3.0, ui_kit.gd dili).
+## Ana ekran: solda sarı dayanacaq lövhəsi (başlıq, xətt üzərində 4 dayanacaq = ssenari, Başla), sağ aşağıda seçilmiş ssenarinin
+## yol sxemi və izahı. Qaçış: yuxarıda canlı yol sxemi + qalan saniyə, aşağıda qərar düyməsi.
+## game.gd bu skriptin show_* / tick / set_* funksiyalarını çağırır.
 
-const PANEL_COLOR := Color(0.03, 0.05, 0.08, 0.62)
-const BLUE := Color("#2f6df0")
-const RED := Color("#e23b3b")
-const AMBER := Color("#f4961a")
-const GREEN := Color("#3ac45a")
+const Kit := preload("res://scripts/ui_kit.gd")
+const Diagram := preload("res://scripts/track_diagram.gd")
 
-
-## Mini xəritə: tramvay mərkəzdə, qırmızı nöqtə = 5 nəfər, sarı nöqtə = tək adam.
-class MiniMap extends Control:
-	const R := 80.0
-	var five := Vector2.ZERO
-	var one := Vector2.ZERO
-	var has_one := false
-
-	func _draw() -> void:
-		var c := Vector2(R + 3.0, R + 3.0)
-		draw_circle(c, R + 3.0, Color(1, 1, 1, 0.6))
-		draw_circle(c, R, Color(0.04, 0.06, 0.09, 0.88))
-		draw_line(c + Vector2(0, -R * 0.85), c + Vector2(0, R * 0.85), Color(0.78, 0.8, 0.82, 0.55), 3.0)
-		draw_circle(c + five, 7.0, Color(0.92, 0.2, 0.2))
-		if has_one:
-			draw_circle(c + one, 6.0, Color(1.0, 0.78, 0.16))
-		draw_colored_polygon(PackedVector2Array([c + Vector2(0, -12), c + Vector2(-8, 10), c + Vector2(8, 10)]), Color.WHITE)
-
-
-## Ana ekran kartlarındakı bir sətirlik izah (ssenari id -> mətn)
-const TAGLINES := {
-	1: "Qolu çəksən, tramvay 1 nəfərin olduğu yola keçir.",
-	2: "Körpüdəki adamı itələsən, tramvay dayanır.",
-	3: "Dövrə yolda tramvayı 1 nəfərin bədəni saxlayır.",
-	4: "Körpüdəki adam 5 nəfəri yola bağlayan günahkardır.",
-}
-const CARD_BG := Color(0.05, 0.07, 0.10, 0.82)
-const GRAY_BTN := Color(0.20, 0.24, 0.30)
+const PANEL_W := 600.0          # sarı lövhənin eni (menyu və nəticə)
+const ROW_H := 92.0
+const LINE_X := 84.0            # xəttin x-i (dayanacaq dairələrinin mərkəzi)
 
 var _gm: Node
-var _badge: Label
-var _title: Label
-var _sub: Label
-var _timer: Label
-var _bar: ProgressBar
-var _bar_fill: StyleBoxFlat
-var _banner: Label
-var _hint: Label
-var _five: Label
-var _one: Label
-var _mm: MiniMap
-var _btn_act: Button
 var _flash: ColorRect
-# Ana ekran (Mərhələ 3): başlıq, 4 ssenari kartı, izah, Başla / Ayarlar / Çıxış
+
+# Ana ekran
 var _menu: Control
-var _cards: Array[Button] = []
-var _desc: Label
-var _desc_act: Label
+var _rows: Array[Button] = []
+var _row_box: Control
 var _btn_play: Button
-var _desc_panel: PanelContainer
-const CARD_W_MAX := 410.0
-const CARD_GAP := 20.0
-const SIDE_MARGIN := 40.0
-var _game_ui: Array[Control] = []   # menyuda gizlənən oyun elementləri (ssenari paneli, mini xəritə, sayğac)
+var _info: Panel
+var _info_dia
+var _info_title: Label
+var _info_desc: Label
+
+# Qaçış
+var _run: Control
+var _strip: Panel
+var _time_box: Panel
+var _time: Label
+var _time_cap: Label
+var _dia
+var _btn_act: Button
+var _banner_box: PanelContainer
+var _banner: Label
+
+
+## Menyunun xətti: 4 dayanacağı birləşdirən qalın şaquli xətt.
+class RouteLine extends Control:
+	var selected := 0
+	var n := 4
+
+	func _draw() -> void:
+		var step := ROW_H
+		var x := LINE_X
+		draw_line(Vector2(x, step * 0.5), Vector2(x, step * (n - 0.5)), Color.BLACK, 12.0)
+		for i in n:
+			var c := Vector2(x, step * (i + 0.5))
+			draw_circle(c, 29.0, Color.BLACK)
+			draw_circle(c, 21.0, Kit.YELLOW if i == selected else Color.WHITE)
+			var f := Kit.font(800)
+			draw_string(f, c + Vector2(-20, 10), str(i + 1), HORIZONTAL_ALIGNMENT_CENTER, 40, 28, Color.BLACK)
+
+
+var _line: RouteLine
 
 
 func _ready() -> void:
 	_gm = get_node("/root/GameManager")
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-
 	_flash = ColorRect.new()
-	_flash.color = Color(0.85, 0.0, 0.0, 0.0)
+	_flash.color = Color(1.0, 1.0, 1.0, 0.0)
 	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_flash)
 	_flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-
-	# Üst-sol: ssenari paneli
-	var tp := _mk_panel(PANEL_COLOR, 14)
-	add_child(tp)
-	_place(tp, Control.PRESET_TOP_LEFT, 20, 20, 800, 225)
-	var bp := _mk_panel(AMBER, 30)
-	tp.add_child(bp)
-	bp.position = Vector2(20, 16)
-	bp.size = Vector2(60, 60)
-	_badge = _mk_label("1", 34)
-	bp.add_child(_badge)
-	_badge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_title = _mk_label("", 34)
-	tp.add_child(_title)
-	_title.position = Vector2(100, 10)
-	_sub = _mk_label("", 21, Color(0.88, 0.91, 0.94))
-	tp.add_child(_sub)
-	_sub.position = Vector2(100, 62)
-	_timer = _mk_label("", 28)
-	tp.add_child(_timer)
-	_timer.position = Vector2(24, 108)
-	_bar = ProgressBar.new()
-	_bar.min_value = 0.0
-	_bar.max_value = 1.0
-	_bar.value = 0.0
-	_bar.show_percentage = false
-	_bar.custom_minimum_size = Vector2(500, 16)
-	_bar.position = Vector2(24, 164)
-	_bar.size = Vector2(500, 16)
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0, 0, 0, 0.55)
-	bg.set_corner_radius_all(8)
-	_bar_fill = StyleBoxFlat.new()
-	_bar_fill.bg_color = GREEN
-	_bar_fill.set_corner_radius_all(8)
-	_bar.add_theme_stylebox_override("background", bg)
-	_bar.add_theme_stylebox_override("fill", _bar_fill)
-	tp.add_child(_bar)
-	_game_ui.append(tp)
-
-	# Mini xəritə
-	_mm = MiniMap.new()
-	_mm.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_mm)
-	_mm.position = Vector2(30, 245)
-	_mm.size = Vector2(166, 166)
-	_game_ui.append(_mm)
-
-	# Üst-sağ: 5 / 1 sayğacı
-	var pill := _mk_panel(PANEL_COLOR, 14)
-	add_child(pill)
-	_place(pill, Control.PRESET_TOP_RIGHT, -300, 20, -20, 90)
-	_five = _mk_label("● 5", 32, Color("#ff5a5a"))
-	pill.add_child(_five)
-	_five.position = Vector2(24, 12)
-	_one = _mk_label("● 1", 32, Color("#ffcf3a"))
-	pill.add_child(_one)
-	_one.position = Vector2(150, 12)
-	_game_ui.append(pill)
-
-	# Banner
-	_banner = _mk_label("", 56)
-	_banner.add_theme_constant_override("outline_size", 14)   # banner kontur: parlaq gündüz fonunda da oxunsun
-	_banner.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
-	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	add_child(_banner)
-	_place(_banner, Control.PRESET_CENTER_TOP, -700, 270, 700, 360)
-
-	# Alt göstəriş
-	var hint_txt := "SPACE - Qərar   |   ESC - Çıxış" + ("   |   F1 - Səs testi" if OS.has_feature("editor") else "")
-	_hint = _mk_label(hint_txt, 20, Color(0.9, 0.93, 0.97))
-	_hint.add_theme_stylebox_override("normal", _pad_box(Color(0, 0, 0, 0.45), 10, 14, 6))   # gündüz də oxunsun
-	add_child(_hint)
-	_place(_hint, Control.PRESET_BOTTOM_LEFT, 30, -62, 30, -22)
-	_hint.offset_right = _hint.offset_left + _hint.get_minimum_size().x
-
-	# Düymələr (mobil / siçan üçün)
-	_btn_act = _mk_button("Qolu Çək", BLUE)
-	add_child(_btn_act)
-	_place(_btn_act, Control.PRESET_BOTTOM_RIGHT, -360, -130, -40, -50)
-	_btn_act.pressed.connect(func(): _gm.decide())
-	_btn_act.visible = false
+	_build_run()
 	_build_menu()
-
-
-## README kadrları üçün: alt sətirdə yalnız redaktora aid "F1 - Səs testi" göstərilməsin (export-dakı kimi).
-func hide_dev_hint() -> void:
-	_hint.text = "SPACE - Qərar   |   ESC - Çıxış"
-	_hint.offset_right = _hint.offset_left + _hint.get_minimum_size().x
+	get_viewport().size_changed.connect(_layout)
+	_layout()
 
 
 func _process(delta: float) -> void:
 	if _flash.color.a > 0.0:
-		# real vaxtla (slow-mo 0.25 zamanı delta 4x kiçikdir, flaş 2+ s qalırdı): ~0.35 s real
-		_flash.color.a = maxf(0.0, _flash.color.a - delta / maxf(Engine.time_scale, 0.001) * 1.3)
-
-
-# ---------- Vəziyyətlər ----------
-
-## Ana ekran: başlıq, 4 kart (seçilən vurğulanır), izah, düymələr. Oyun elementləri gizlənir.
-## names köhnə imza üçün saxlanılıb (istifadə olunmur). ready_ok=false: ssenari hələ hazır deyil.
-func show_menu(s, _names: String, ready_ok: bool) -> void:
-	_timer.text = ""
-	_bar.value = 0.0
-	_banner.text = ""
-	_btn_act.visible = false
-	_hint.visible = false
-	for c in _game_ui:
-		c.visible = false
-	_menu.visible = true
-	for i in _cards.size():
-		_style_card(_cards[i], i == int(_gm.current))
-	_desc.text = " ".join(s.desc)
-	if ready_ok:
-		_desc_act.text = "Qərar düyməsi: SPACE — " + s.act
-	else:
-		_desc_act.text = "Bu ssenari hələ hazır deyil."
-	_btn_play.disabled = not ready_ok
-
-
-## Qaçış: alt göstəriş, qərar düyməsi.
-func show_run(s) -> void:
-	_menu.visible = false
-	for c in _game_ui:
-		c.visible = true
-	_hint.visible = true
-	_badge.text = str(s.id)
-	_title.text = "Ssenari: " + s.ad
-	_sub.text = s.sub
-	_btn_act.text = "Qolu Çək" if s.uses_lever else "Adamı İtələ"
-	_set_button_color(_btn_act, BLUE if s.uses_lever else RED)
-	_btn_act.visible = true
-
-
-## Nəticə ekranı: qərar düyməsi, mini xəritə və alt sətir gizlənir (düymələr result.gd-dədir).
-func show_result_state() -> void:
-	_btn_act.visible = false
-	_hint.visible = false
-	_mm.visible = false
-
-
-## state: 0 = qərar gözlənilir, 1 = qərar verildi, 2 = vaxt bitdi.
-func tick(state: int, rem: float, frac: float, rt: float) -> void:
-	if state == 0:
-		_timer.text = "Qərar üçün qalan vaxt: %.1f s" % rem
-		_bar.value = frac
-		_bar_fill.bg_color = GREEN if frac > 0.5 else (AMBER if frac > 0.25 else RED)
-	elif state == 1:
-		_timer.text = "Qərar verildi: %.1f s" % rt
-		_bar.value = 0.0
-	else:
-		_timer.text = "Qərar vaxtı bitdi"
-		_bar.value = 0.0
-
-
-func set_counts(five: int, one: int) -> void:
-	_five.text = "● %d" % five
-	_one.text = "● %d" % one
-
-
-func set_banner(text: String, color: Color = Color.WHITE) -> void:
-	_banner.text = text
-	_banner.add_theme_color_override("font_color", color)
-
-
-func flash() -> void:
-	_flash.color.a = 0.45
-
-
-## Mini xəritə: tramvay (tx, tz), 5 nəfərin və tək adamın dünya mövqeyi.
-func set_minimap(tx: float, tz: float, five_w: Vector2, one_w: Vector2, has_one: bool) -> void:
-	_mm.five = _to_map(tx, tz, five_w)
-	_mm.one = _to_map(tx, tz, one_w)
-	_mm.has_one = has_one
-	_mm.queue_redraw()
-
-
-func _to_map(tx: float, tz: float, w: Vector2) -> Vector2:
-	var k := MiniMap.R / 45.0
-	# Ekranda yuxarı = +Z; kameraya görə sağ = -X (Godot), buna görə x işarəsi tərsdir.
-	var d := Vector2(-(w.x - tx) * k, -(w.y - tz) * k)
-	var lim := MiniMap.R * 0.85
-	if d.length() > lim:
-		d = d * lim / d.length()
-	return d
+		# real vaxtla (yavaş çəkilişdə delta kiçikdir): ~0.2 s
+		_flash.color.a = maxf(0.0, _flash.color.a - delta / maxf(Engine.time_scale, 0.001) * 1.6)
 
 
 # ---------- Ana ekran ----------
@@ -271,134 +84,86 @@ func _build_menu() -> void:
 	_menu.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_menu)
 	_menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	# Yuxarı və aşağı tünd keçidlər: mətn hər əhvalda (gündüz də) oxunsun
-	var top := _fade_band(true)
-	_menu.add_child(top)
-	_place(top, Control.PRESET_TOP_WIDE, 0, 0, 0, 420)
-	var bot := _fade_band(false)
-	_menu.add_child(bot)
-	_place(bot, Control.PRESET_BOTTOM_WIDE, 0, -620, 0, 0)
 
-	var title := _mk_label("TRAMVAY PROBLEMİ", 88)
-	title.add_theme_constant_override("outline_size", 12)
-	title.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_menu.add_child(title)
-	_place(title, Control.PRESET_CENTER_TOP, -900, 46, 900, 160)
-	var line := ColorRect.new()
-	line.color = AMBER
-	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_menu.add_child(line)
-	_place(line, Control.PRESET_CENTER_TOP, -90, 164, 90, 169)
-	var subt := _mk_label("Etik seçim simulyatoru", 32, Color(0.92, 0.95, 0.98))
-	subt.add_theme_constant_override("outline_size", 8)
-	subt.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
-	subt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_menu.add_child(subt)
-	_place(subt, Control.PRESET_CENTER_TOP, -900, 182, 900, 230)
+	var plate := Kit.panel(Kit.YELLOW)
+	_menu.add_child(plate)
+	Kit.place(plate, Control.PRESET_LEFT_WIDE, 0, 0, PANEL_W, 0)
 
-	# 4 ssenari kartı (yerləşmə _layout_menu-dadır: ekran ölçüsünə görə bir sıra və ya 2x2)
-	var n: int = _gm.scenarios.size()
-	var cw := CARD_W_MAX
-	var x0 := -(cw * n + CARD_GAP * (n - 1)) / 2.0
-	for i in n:
+	var title := Kit.label("Tramvay\nProblemi", 104, Kit.BLACK, 900)
+	title.add_theme_constant_override("line_spacing", -26)
+	plate.add_child(title)
+	title.position = Vector2(52, 44)
+	var sub := Kit.label("Etik seçim simulyatoru", 28, Kit.BLACK, 500)
+	plate.add_child(sub)
+	sub.position = Vector2(56, 286)
+
+	_row_box = Control.new()
+	_row_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate.add_child(_row_box)
+	Kit.place(_row_box, Control.PRESET_TOP_WIDE, 0, 376, 0, 376 + ROW_H * 4)
+	for i in _gm.scenarios.size():
 		var s = _gm.scenarios[i]
-		var card := Button.new()
-		card.focus_mode = Control.FOCUS_NONE
-		card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		_menu.add_child(card)
-		var l := x0 + i * (cw + CARD_GAP)
-		_place(card, Control.PRESET_CENTER_BOTTOM, l, -520, l + cw, -352)
-		card.pressed.connect(func(): _gm.select_scenario(i))
-		var num := _mk_panel(AMBER, 24)
-		num.name = "Num"
-		card.add_child(num)
-		num.position = Vector2(18, 18)
-		num.size = Vector2(48, 48)
-		var nl := _mk_label(str(s.id), 28)
-		num.add_child(nl)
-		nl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		nl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		var name_l := _mk_label(s.ad, 32)
-		name_l.name = "Name"
-		card.add_child(name_l)
-		name_l.position = Vector2(80, 20)
-		var tag := _mk_label(TAGLINES.get(int(s.id), ""), 21, Color(0.84, 0.88, 0.92))
-		tag.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		card.add_child(tag)
-		tag.position = Vector2(18, 80)
-		tag.size = Vector2(cw - 36, 80)
-		tag.name = "Tag"
-		_cards.append(card)
+		var b := Button.new()
+		b.focus_mode = Control.FOCUS_NONE
+		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		_row_box.add_child(b)
+		Kit.place(b, Control.PRESET_TOP_WIDE, 0, ROW_H * i, 0, ROW_H * (i + 1))
+		var l := Kit.label(s.ad, 42, Kit.BLACK, 700)
+		l.name = "Text"
+		b.add_child(l)
+		Kit.place(l, Control.PRESET_FULL_RECT, 146, 0, 0, 0)
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		b.pressed.connect(func(): _gm.select_scenario(i))
+		_rows.append(b)
+	_line = RouteLine.new()
+	_line.n = _rows.size()
+	_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_row_box.add_child(_line)
+	_line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
-	# Seçilən ssenarinin izahı
-	var dp := PanelContainer.new()
-	dp.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	dp.add_theme_stylebox_override("panel", _pad_box(CARD_BG, 14, 26, 14))
-	_menu.add_child(dp)
-	_desc_panel = dp
-	_place(dp, Control.PRESET_CENTER_BOTTOM, x0, -334, -x0, -186)
-	var dbox := VBoxContainer.new()
-	dbox.add_theme_constant_override("separation", 8)
-	dbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	dp.add_child(dbox)
-	_desc = _mk_label("", 26)
-	_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	dbox.add_child(_desc)
-	_desc_act = _mk_label("", 22, Color("#ffcf3a"))
-	dbox.add_child(_desc_act)
-
-	# Düymələr: Ayarlar | Başla | Çıxış
-	var settings_btn := _mk_button("Ayarlar", GRAY_BTN)
-	_menu.add_child(settings_btn)
-	_place(settings_btn, Control.PRESET_CENTER_BOTTOM, -540, -160, -230, -90)
-	settings_btn.pressed.connect(_open_settings)
-	_btn_play = _mk_button("Başla", GREEN)
-	_btn_play.add_theme_font_size_override("font_size", 36)
-	_menu.add_child(_btn_play)
-	_place(_btn_play, Control.PRESET_CENTER_BOTTOM, -200, -168, 200, -82)
+	_btn_play = Kit.button("Başla", 44, "solid", "Enter")
+	plate.add_child(_btn_play)
+	Kit.place(_btn_play, Control.PRESET_BOTTOM_WIDE, 52, -238, -52, -138)
 	_btn_play.pressed.connect(func(): _gm.start_run())
-	var quit_btn := _mk_button("Çıxış", GRAY_BTN)
-	_menu.add_child(quit_btn)
-	_place(quit_btn, Control.PRESET_CENTER_BOTTOM, 230, -160, 540, -90)
-	quit_btn.pressed.connect(func(): get_tree().quit())
+	var set_b := Kit.button("Ayarlar", 28, "plain", "F2")
+	plate.add_child(set_b)
+	Kit.place(set_b, Control.PRESET_BOTTOM_LEFT, 56, -104, 256, -48)
+	set_b.pressed.connect(_open_settings)
+	var quit_b := Kit.button("Çıxış", 28, "plain", "Esc")
+	plate.add_child(quit_b)
+	Kit.place(quit_b, Control.PRESET_BOTTOM_LEFT, 320, -104, 500, -48)
+	quit_b.pressed.connect(func(): get_tree().quit())
 
-	var foot := _mk_label("ENTER — başla     1–4 — ssenari seç     F2 — ayarlar     ESC — çıxış", 20, Color(0.86, 0.9, 0.95))
-	foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	foot.add_theme_constant_override("outline_size", 6)
-	foot.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
-	_menu.add_child(foot)
-	_place(foot, Control.PRESET_CENTER_BOTTOM, -700, -60, 700, -26)
-	get_viewport().size_changed.connect(_layout_menu)
-	_layout_menu()
+	# Seçilmiş ssenari: ağ lövhə, yol sxemi + izah
+	_info = Kit.panel(Kit.WHITE, 6)
+	_menu.add_child(_info)
+	_info_dia = Diagram.new()
+	_info.add_child(_info_dia)
+	_info_title = Kit.label("", 38, Kit.BLACK, 800)
+	_info.add_child(_info_title)
+	_info_desc = Kit.label("", 27, Kit.BLACK, 500, true)
+	_info.add_child(_info_desc)
 
 
-## Responsiv düzülüş (2026-12-17): UI hündürlüyü həmişə 1080 vahiddir (canvas_items + expand), eni ekranın nəsbətinə görə
-## dəyişir (4:3 -> 1440, 16:9 -> 1920, 21:9 -> 2520). Kartlar eni sığdırmaq üçün daralır; çox dar ekranda 2x2 düzülür.
-func _layout_menu() -> void:
-	var w := get_viewport_rect().size.x
-	var n := _cards.size()
-	var cw := minf(CARD_W_MAX, (w - 2.0 * SIDE_MARGIN - CARD_GAP * (n - 1)) / n)
-	var grid := cw < 280.0
-	var cols := 2 if grid else n
-	if grid:
-		cw = minf(CARD_W_MAX, (w - 2.0 * SIDE_MARGIN - CARD_GAP) / 2.0)
-	var total := cw * cols + CARD_GAP * (cols - 1)
-	var x0 := -total / 2.0
-	for i in n:
-		var col := i % cols
-		var row := i / cols if grid else 0
-		var l := x0 + col * (cw + CARD_GAP)
-		var top := -520.0 - (188.0 if grid and row == 0 else 0.0)
-		_place(_cards[i], Control.PRESET_CENTER_BOTTOM, l, top, l + cw, top + 168.0)
-		var tag := _cards[i].get_node_or_null("Tag") as Label
-		if tag != null:
-			tag.size = Vector2(cw - 36.0, 80.0)
-		var nm := _cards[i].get_node_or_null("Name") as Label
-		if nm != null:   # dar kartda uzun ad ("Günahkar adam") kənara çıxmasın
-			nm.add_theme_font_size_override("font_size", 32 if cw >= 360.0 else 26)
-	_place(_desc_panel, Control.PRESET_CENTER_BOTTOM, x0, -334, -x0, -186)
+## Ana ekran. names köhnə imza üçün saxlanılıb (istifadə olunmur). ready_ok=false: ssenari hələ hazır deyil.
+func show_menu(s, _names: String, ready_ok: bool) -> void:
+	_run.visible = false
+	_banner_box.visible = false
+	_menu.visible = true
+	var cur := int(_gm.current)
+	for i in _rows.size():
+		var sel := i == cur
+		var b := _rows[i]
+		b.add_theme_stylebox_override("normal", Kit.box(Kit.BLACK if sel else Color(0, 0, 0, 0)))
+		b.add_theme_stylebox_override("hover", Kit.box(Kit.BLACK if sel else Color(0, 0, 0, 0.12)))
+		b.add_theme_stylebox_override("pressed", Kit.box(Kit.BLACK if sel else Color(0, 0, 0, 0.2)))
+		(b.get_node("Text") as Label).add_theme_color_override("font_color", Kit.YELLOW if sel else Kit.BLACK)
+	_line.selected = cur
+	_line.queue_redraw()
+	_info_dia.setup(s)
+	_info_title.text = {1: "Yan yolda bir nəfər var", 2: "Körpüdə yanında bir adam var", 3: "Yan yol əsas yola qayıdır", 4: "Körpüdəki adam günahkardır"}.get(int(s.id), s.ad)
+	_info_desc.text = " ".join(s.desc) if ready_ok else "Bu ssenari hələ hazır deyil."
+	_btn_play.disabled = not ready_ok
 
 
 func _open_settings() -> void:
@@ -407,98 +172,119 @@ func _open_settings() -> void:
 		sm.call("open_panel")
 
 
-func _style_card(card: Button, selected: bool) -> void:
-	for st in ["normal", "hover", "pressed", "disabled"]:
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = CARD_BG if not selected else Color(0.10, 0.13, 0.18, 0.92)
-		if st == "hover":
-			sb.bg_color = sb.bg_color.lightened(0.08)
-		sb.set_corner_radius_all(16)
-		sb.set_border_width_all(3 if selected else 1)
-		sb.border_color = AMBER if selected else Color(1, 1, 1, 0.14)
-		card.add_theme_stylebox_override(st, sb)
-	var num := card.get_node("Num") as Panel
-	var nsb := StyleBoxFlat.new()
-	nsb.bg_color = AMBER if selected else Color(0.32, 0.36, 0.42)
-	nsb.set_corner_radius_all(24)
-	num.add_theme_stylebox_override("panel", nsb)
+# ---------- Qaçış ----------
+
+func _build_run() -> void:
+	_run = Control.new()
+	_run.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_run)
+	_run.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_strip = Kit.panel(Kit.WHITE, 6)
+	_run.add_child(_strip)
+	_time_box = Kit.panel(Kit.YELLOW)
+	var tb := Kit.box(Kit.YELLOW)
+	tb.corner_radius_top_left = 6
+	tb.corner_radius_bottom_left = 6
+	_time_box.add_theme_stylebox_override("panel", tb)
+	_strip.add_child(_time_box)
+	Kit.place(_time_box, Control.PRESET_LEFT_WIDE, 0, 0, 176, 0)
+	_time = Kit.label("", 72, Kit.BLACK, 800)
+	_time.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_time_box.add_child(_time)
+	Kit.place(_time, Control.PRESET_TOP_WIDE, 0, 10, 0, 100)
+	_time_cap = Kit.label("", 23, Kit.BLACK, 600)
+	_time_cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_time_box.add_child(_time_cap)
+	Kit.place(_time_cap, Control.PRESET_BOTTOM_WIDE, 0, -46, 0, -14)
+	_dia = Diagram.new()
+	_dia.live = true
+	_strip.add_child(_dia)
+	Kit.place(_dia, Control.PRESET_FULL_RECT, 196, 14, -28, -14)
+
+	_btn_act = Kit.button("Qolu çək", 46, "solid", "Space")
+	_run.add_child(_btn_act)
+	Kit.place(_btn_act, Control.PRESET_CENTER_BOTTOM, -270, -168, 270, -60)
+	_btn_act.pressed.connect(func(): _gm.decide())
+
+	_banner_box = PanelContainer.new()
+	_banner_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_banner_box.add_theme_stylebox_override("panel", Kit.box(Kit.BLACK, 6, 32, 12))
+	_banner_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	add_child(_banner_box)
+	Kit.place(_banner_box, Control.PRESET_CENTER_TOP, 0, 208, 0, 276)
+	_banner = Kit.label("", 40, Kit.WHITE, 700)
+	_banner_box.add_child(_banner)
+	_banner_box.visible = false
 
 
-## Şaquli tünd keçid (top=true: yuxarıda tünd, aşağıya şəffaflaşır).
-func _fade_band(top: bool) -> TextureRect:
-	var g := Gradient.new()
-	var dark := Color(0.0, 0.02, 0.05, 0.78)
-	var clear := Color(0.0, 0.02, 0.05, 0.0)
-	g.set_color(0, dark if top else clear)
-	g.set_color(1, clear if top else dark)
-	var gt := GradientTexture2D.new()
-	gt.gradient = g
-	gt.fill_from = Vector2(0, 0)
-	gt.fill_to = Vector2(0, 1)
-	gt.width = 4
-	gt.height = 128
-	var tr := TextureRect.new()
-	tr.texture = gt
-	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tr.stretch_mode = TextureRect.STRETCH_SCALE
-	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return tr
+func show_run(s) -> void:
+	_menu.visible = false
+	_run.visible = true
+	_banner_box.visible = false
+	_dia.setup(s)
+	Kit.set_text(_btn_act, "Qolu çək" if s.uses_lever else ("Günahkarı itələ" if s.guilty else "Adamı itələ"))
+	_btn_act.visible = true
 
 
-func _pad_box(color: Color, radius: int, mx: int, my: int) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = color
-	sb.set_corner_radius_all(radius)
-	sb.content_margin_left = mx
-	sb.content_margin_right = mx
-	sb.content_margin_top = my
-	sb.content_margin_bottom = my
-	return sb
+func show_result_state() -> void:
+	_run.visible = false
+	_banner_box.visible = false
 
 
-# ---------- Köməkçilər ----------
-
-func _place(c: Control, preset: Control.LayoutPreset, l: float, t: float, r: float, b: float) -> void:
-	c.set_anchors_preset(preset)
-	c.offset_left = l
-	c.offset_top = t
-	c.offset_right = r
-	c.offset_bottom = b
-
-
-func _mk_label(text: String, font_px: int, color: Color = Color.WHITE) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", font_px)
-	l.add_theme_color_override("font_color", color)
-	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
-	l.add_theme_constant_override("outline_size", 4)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return l
+## state: 0 = qərar gözlənilir, 1 = qərar verildi, 2 = vaxt bitdi.
+func tick(state: int, rem: float, _frac: float, rt: float) -> void:
+	_dia.decided = state != 0
+	_dia.acted = state == 1
+	_dia.over = _gm.crashed
+	_btn_act.visible = state == 0
+	if state == 0:
+		_time.text = ("%.1f" % rem).replace(".", ",")
+		_time_cap.text = "saniyə qalıb"
+	elif state == 1:
+		_time.text = ("%.1f" % rt).replace(".", ",")
+		_time_cap.text = "saniyəyə qərar"
+	else:
+		_time.text = "0"
+		_time_cap.text = "vaxt bitdi"
 
 
-func _mk_panel(color: Color, radius: int) -> Panel:
-	var p := Panel.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = color
-	sb.set_corner_radius_all(radius)
-	p.add_theme_stylebox_override("panel", sb)
-	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return p
+## Köhnə imza (sayğac paneli sxemlə əvəz olunub).
+func set_counts(_five: int, _one: int) -> void:
+	pass
 
 
-func _mk_button(text: String, color: Color) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.focus_mode = Control.FOCUS_NONE   # SPACE/ENTER düyməni ikinci dəfə işə salmasın
-	b.add_theme_font_size_override("font_size", 28)
-	_set_button_color(b, color)
-	return b
+func set_banner(text: String, color: Color = Color.WHITE) -> void:
+	_banner.text = text
+	_banner_box.visible = text != ""
+	var red := color.is_equal_approx(Color.RED)
+	_banner_box.add_theme_stylebox_override("panel", Kit.box(Kit.RED if red else Kit.BLACK, 6, 32, 12))
+	_banner_box.size = Vector2.ZERO
 
 
-func _set_button_color(b: Button, color: Color) -> void:
-	for st in ["normal", "hover", "pressed"]:
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = color if st == "normal" else (color.lightened(0.15) if st == "hover" else color.darkened(0.2))
-		sb.set_corner_radius_all(14)
-		b.add_theme_stylebox_override(st, sb)
+func flash() -> void:
+	_flash.color.a = 0.32
+
+
+## Sxemdə tramvayın yeri. Qalan arqumentlər köhnə mini xəritə imzasındandır.
+func set_minimap(_tx: float, tz: float, _five_w: Vector2, _one_w: Vector2, _has_one: bool) -> void:
+	_dia.tram_z = tz
+	_dia.queue_redraw()
+
+
+## README kadrları / video üçün (köhnə F1 ipucu artıq yoxdur).
+func hide_dev_hint() -> void:
+	pass
+
+
+# ---------- Düzülüş (canvas hündürlüyü 1080; eni ekranın nisbətinə görə dəyişir) ----------
+
+func _layout() -> void:
+	var w := get_viewport_rect().size.x
+	var iw := minf(1080.0, w - PANEL_W - 96.0)
+	var ih := 404.0 if iw > 860.0 else 452.0
+	Kit.place(_info, Control.PRESET_BOTTOM_LEFT, PANEL_W + 48.0, -48.0 - ih, PANEL_W + 48.0 + iw, -48.0)
+	Kit.place(_info_dia, Control.PRESET_TOP_WIDE, 36, 30, -36, 190)
+	Kit.place(_info_title, Control.PRESET_TOP_WIDE, 40, 214, -40, 262)
+	Kit.place(_info_desc, Control.PRESET_TOP_WIDE, 40, 270, -40, ih - 28.0)
+	var sw := minf(1180.0, w - 96.0)
+	Kit.place(_strip, Control.PRESET_CENTER_TOP, -sw * 0.5, 36, sw * 0.5, 184)

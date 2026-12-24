@@ -19,9 +19,9 @@ const REAL_CENTERS := [5.075, 15.325, 25.25]
 const REAL_LENGTHS := [10.15, 10.35, 9.5]
 const ROOF_COLOR_REAL := Color("#85898e")   # paftada dam açıq boz
 ## Real model: oynaqda körük (iki hissənin orta bucaqı ilə dönür, döngənin xarici tərəfində açılan pazı örtür)
-const JOINT_SIZE := Vector3(2.66, 2.85, 1.1)
-const JOINT_Y := 1.75
-const JOINT_COLOR := Color("#5e6166")
+const JOINT_SIZE := Vector3(2.5, 2.62, 1.1)
+const JOINT_Y := 1.66
+const JOINT_COLOR := Color("#2c2e31")
 
 var _real := false
 var _paint := {}               # boya materialları (seksiyalar paylaşır)
@@ -35,6 +35,16 @@ var _joints: Array[Node3D] = []   # real model: hissələr arası körüklər
 
 
 const MODEL_DIR := "res://assets/models/"
+
+# ---------- Hərəkət fizikası (v1.3.0) ----------
+const TRAM_LAYER := 8            # ragdoll sümükləri bu qatla toqquşur (person.gd)
+const WHEEL_R := 0.30
+const RAIL_TOP := 0.16
+var speed := 0.0                 # cari sürət (m/s)
+var _acc := 0.0                  # hamarlanmış təcil: əyləcdə burun aşağı enir
+var _lean := 0.0                 # hamarlanmış yan təcil: döngədə gövdə çölə əyilir
+var _wheels: Array[Node3D] = []
+var _sparks: Array[CPUParticles3D] = []
 
 
 func _ready() -> void:
@@ -58,7 +68,102 @@ func _ready() -> void:
 			_build_section(sec, k)   # model yoxdursa greybox
 	if _real:
 		_build_joints()
+		_build_bogies()
+		_build_bodies()
+		_build_sparks()
 	_add_night_lights()
+
+
+## Təkər arabaları: hər seksiyada 2 araba, 4 ox (ətəyin altından görünür, sürətlə fırlanır).
+func _build_bogies() -> void:
+	var steel := StandardMaterial3D.new()
+	steel.albedo_color = Color("#6d7176")
+	steel.metallic = 0.8
+	steel.roughness = 0.4
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = Color("#17181a")
+	dark.roughness = 0.8
+	var wm := CylinderMesh.new()
+	wm.top_radius = WHEEL_R
+	wm.bottom_radius = WHEEL_R
+	wm.height = 0.12
+	wm.radial_segments = 20
+	wm.rings = 1
+	var am := BoxMesh.new()
+	am.size = Vector3(1.3, 0.1, 0.1)
+	var fm := BoxMesh.new()
+	fm.size = Vector3(1.9, 0.16, 2.3)
+	for k in _n:
+		for e in [-1.0, 1.0]:
+			var z0: float = e * (float(REAL_LENGTHS[k]) * 0.5 - 2.3)
+			var frame := MeshInstance3D.new()
+			frame.mesh = fm
+			frame.material_override = dark
+			frame.position = Vector3(0.0, RAIL_TOP + 0.36, z0)
+			_secs[k].add_child(frame)
+			for a in [-0.85, 0.85]:
+				var axle := Node3D.new()
+				axle.position = Vector3(0.0, RAIL_TOP + WHEEL_R, z0 + a)
+				_secs[k].add_child(axle)
+				_wheels.append(axle)
+				var bar := MeshInstance3D.new()
+				bar.mesh = am
+				bar.material_override = dark
+				axle.add_child(bar)
+				for side in [-1.0, 1.0]:
+					var w := MeshInstance3D.new()
+					w.mesh = wm
+					w.material_override = steel
+					w.position.x = side * 0.72
+					w.rotation_degrees.z = 90.0
+					axle.add_child(w)
+
+
+## Hər seksiyanın hərəkətli gövdəsi: ragdoll tramvayın içindən keçmir, qabağı ilə itələnir.
+func _build_bodies() -> void:
+	for k in _n:
+		var b := AnimatableBody3D.new()
+		b.sync_to_physics = false
+		b.collision_layer = TRAM_LAYER
+		b.collision_mask = 0
+		var cs := CollisionShape3D.new()
+		var bx := BoxShape3D.new()
+		bx.size = Vector3(2.6, 2.9, float(REAL_LENGTHS[k]) - 0.3)
+		cs.shape = bx
+		cs.position = Vector3(0.0, 1.85, -0.15 if k == 0 else 0.0)
+		b.add_child(cs)
+		_secs[k].add_child(b)
+
+
+## Təcili əyləcdə təkərlərin altından çıxan qığılcım (toqquşmadan sonra, dayanana qədər).
+func _build_sparks() -> void:
+	var pm := BoxMesh.new()
+	pm.size = Vector3(0.012, 0.012, 0.16)
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(1.0, 0.75, 0.35)
+	m.emission_enabled = true
+	m.emission = Color(1.0, 0.55, 0.15)
+	m.emission_energy_multiplier = 8.0
+	pm.material = m
+	for k in [0, 1]:
+		for side in [-1.0, 1.0]:
+			var c := CPUParticles3D.new()
+			c.mesh = pm
+			c.amount = 36
+			c.lifetime = 0.45
+			c.emitting = false
+			c.local_coords = false
+			c.particle_flag_align_y = false
+			c.direction = Vector3(side * 0.5, 0.35, -1.0)
+			c.spread = 16.0
+			c.initial_velocity_min = 3.0
+			c.initial_velocity_max = 7.5
+			c.gravity = Vector3(0.0, -9.8, 0.0)
+			c.scale_amount_min = 0.5
+			c.scale_amount_max = 1.2
+			c.position = Vector3(side * 0.76, RAIL_TOP + 0.03, float(REAL_LENGTHS[k]) * 0.5 - 3.2)
+			_secs[k].add_child(c)
+			_sparks.append(c)
 
 
 ## Real model: hər oynaqda bir körük qutusu (2 ədəd). Hissələrin boz uç zolaqları düz yolda onu gizlədir.
@@ -66,14 +171,21 @@ func _build_joints() -> void:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = JOINT_COLOR
 	m.roughness = 0.85
-	for j in _n - 1:
-		var mi := MeshInstance3D.new()
+	var ribs: Array[BoxMesh] = []
+	for shrink in [0.0, 0.12]:   # qatlar növbələşir: körük büzməli görünür
 		var bm := BoxMesh.new()
-		bm.size = JOINT_SIZE
-		mi.mesh = bm
-		mi.material_override = m
-		add_child(mi)
-		_joints.append(mi)
+		bm.size = Vector3(JOINT_SIZE.x - shrink, JOINT_SIZE.y - shrink * 0.5, JOINT_SIZE.z / 9.0)
+		ribs.append(bm)
+	for j in _n - 1:
+		var root := Node3D.new()
+		for q in 9:
+			var mi := MeshInstance3D.new()
+			mi.mesh = ribs[q % 2]
+			mi.material_override = m
+			mi.position.z = (q - 4) * JOINT_SIZE.z / 9.0
+			root.add_child(mi)
+		add_child(root)
+		_joints.append(root)
 
 
 ## 7.D.4 (yalnız gecə əhvalda): baş seksiyada qabaq fara (SpotLight3D), hər seksiyada salon işığı (emissive zəif zolaq + OmniLight3D).
@@ -102,9 +214,9 @@ func _add_night_lights() -> void:
 	for k in _n:
 		var strip := MeshInstance3D.new()
 		var bm := BoxMesh.new()
-		bm.size = Vector3(1.6, 0.04, (REAL_LENGTHS[k] - 1.6) if _real else 3.0)
+		bm.size = Vector3(1.6, 0.04, (REAL_LENGTHS[k] - (4.0 if k == 0 else 1.6)) if _real else 3.0)   # baş seksiyada zolaq lövhədən geridə bitir
 		strip.mesh = bm
-		strip.position = Vector3(0.0, 2.75 if _real else 2.6, 0.0)
+		strip.position = Vector3(0.0, 2.68 if _real else 2.6, -1.2 if _real and k == 0 else 0.0)
 		strip.material_override = strip_mat
 		strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_secs[k].add_child(strip)
@@ -131,7 +243,7 @@ func _build_model(sec: Node3D, k: int) -> bool:
 		if k == 0:   # marşrut lövhəsi (TRAM_head / tram_sign) ön şüşənin üstündədir, yazı onun 3 sm qarşısında
 			_dim_sign(sec)
 			var rl := Label3D.new()
-			rl.text = "28 Baku"
+			rl.text = "28 Bakı"
 			rl.font_size = 48
 			rl.pixel_size = 0.0045
 			rl.modulate = Color("#2a1500")
@@ -158,7 +270,7 @@ func _build_model(sec: Node3D, k: int) -> bool:
 	if k == 0:   # "28 Baku" yazısı baş seksiyanın lövhəsinin üstündə
 		_dim_sign(sec)
 		var lbl := Label3D.new()
-		lbl.text = "28 Baku"
+		lbl.text = "28 Bakı"
 		lbl.font_size = 48
 		lbl.pixel_size = 0.0045
 		lbl.modulate = Color("#2a1500")
@@ -187,7 +299,7 @@ func _tune_roof(sec: Node3D) -> void:
 					"tram_roof":
 						p.merge({"color": ROOF_COLOR_REAL if _real else ROOF_COLOR, "rough": 0.55, "dirt": 0.75, "roof": true})
 					"tram_body":
-						p.merge({"color": mat.albedo_color, "rough": 0.38, "coat": 0.8, "dirt": 0.55})
+						p.merge({"color": mat.albedo_color, "rough": 0.38, "coat": 0.8, "dirt": 0.45, "band": Vector2(1.0, 2.24)})
 					_:
 						p.merge({"color": mat.albedo_color, "rough": 0.6, "dirt": 0.9})
 				_paint[mat.resource_name] = Gfx.mat("tram_paint", p)
@@ -230,11 +342,34 @@ func set_route(r: PackedVector2Array) -> void:
 func reset(r: PackedVector2Array) -> void:
 	set_route(r)
 	s = 0.0
+	speed = 0.0
+	_acc = 0.0
+	_lean = 0.0
+	brake_effects(false)
 	apply_pose(0.0, false)
 
 
 func advance(ds: float) -> void:
 	s = minf(length, s + ds)
+
+
+func brake_effects(on: bool) -> void:
+	for c in _sparks:
+		c.emitting = on
+
+
+## Gövdənin ətalət hərəkəti: accel m/s² (mənfi = əyləc), dt oyunun miqyaslanmış vaxtı.
+func update_dynamics(new_speed: float, dt: float) -> void:
+	if dt <= 0.0:
+		return
+	var a := (new_speed - speed) / dt
+	speed = new_speed
+	var k := 1.0 - exp(-dt * 7.0)
+	_acc = lerpf(_acc, clampf(a, -9.0, 9.0), k)
+	# döngənin əyriliyi: 3 m qabaqkı və arxadakı istiqamətin fərqi
+	var h0 := PathUtil.pos_at(route, s - 3.0).y
+	var h1 := PathUtil.pos_at(route, minf(s + 3.0, length)).y
+	_lean = lerpf(_lean, angle_difference(h0, h1) / 6.0 * speed * speed, k)
 
 
 func at_end() -> bool:
@@ -260,11 +395,13 @@ func apply_pose(clk: float, moving: bool) -> void:
 			var p := PathUtil.pos_at(route, s - float(_off[k]))
 			sec.position = Vector3(p.x, 0.0, p.z)
 			sec.rotation.y = p.y
-		if moving:   # yüngül yırğalanma və titrəmə
-			sec.rotation.z = sin(clk * 2.3 + k * 0.4) * deg_to_rad(0.35)
-			sec.position.y = absf(sin(clk * 7.1 + k)) * 0.012
-		else:
-			sec.rotation.z = 0.0
+		# Asma: sürətlə artan yırğalanma, döngədə çölə əyilmə, əyləcdə burnun enməsi (baş seksiyada daha güclü)
+		var sw := clampf(speed / 9.0, 0.0, 1.0) if moving or speed > 0.05 else 0.0
+		sec.rotation.z = sin(clk * 2.3 + k * 0.9) * deg_to_rad(0.30) * sw + clampf(_lean * 0.012, -0.035, 0.035)
+		sec.rotation.x = clampf(-_acc * 0.0016, -0.012, 0.012) * (1.0 if k == 0 else 0.45)
+		sec.position.y = absf(sin(clk * 7.1 + k)) * 0.010 * sw
+	for w in _wheels:
+		w.rotation.x = fmod(s / WHEEL_R, TAU)
 	for j in _joints.size():
 		var jp := PathUtil.pos_at(route, s - float(_off[j]) - float(REAL_LENGTHS[j]) * 0.5)
 		var ya: float = _secs[j].rotation.y
@@ -283,7 +420,7 @@ func _build_section(sec: Node3D, k: int) -> void:
 		_box(sec, Vector3(0.3, 0.18, 0.06), Vector3(-0.9, 1.0, 1.87), Color(1.0, 0.95, 0.8), true)
 		_box(sec, Vector3(0.3, 0.18, 0.06), Vector3(0.9, 1.0, 1.87), Color(1.0, 0.95, 0.8), true)
 		var lbl := Label3D.new()
-		lbl.text = "28 Baku"
+		lbl.text = "28 Bakı"
 		lbl.font_size = 64
 		lbl.pixel_size = 0.006
 		lbl.modulate = Color("#ffb020")

@@ -4,9 +4,7 @@ extends Control
 ## GameSettings.changed -> game.gd mühiti və şəhəri yenidən qurur. graphic_content panelə qoyulmur.
 ## Panel açıq olanda SPACE / ENTER / 1-4 / F1 oyuna çatmır, ESC paneli bağlayır (oyundan çıxmır).
 
-const PANEL_COLOR := Color(0.03, 0.05, 0.08, 0.94)
-const BLUE := Color("#2f6df0")
-const GRAY := Color(0.18, 0.22, 0.28)
+const Kit := preload("res://scripts/ui_kit.gd")
 const MENU_PHASE := 0   # GameManager.Phase.MENU
 ## Düymə sırası -> GameSettings dəyəri: Əhval [Gün batımı = 1, Gündüz = 0, Gecə = 2], Keyfiyyət [Yüksək = 0, Aşağı = 1]
 const MOOD_VALUES := [1, 0, 2]
@@ -35,59 +33,47 @@ func _ready() -> void:
 
 	# Qaraldıcı örtük: açıq panelin arxasındakı HUD düymələrinə siçan çatmır
 	_dim = ColorRect.new()
-	_dim.color = Color(0, 0, 0, 0.55)
+	_dim.color = Color(0, 0, 0, 0.5)
 	_dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	_dim.visible = false
 	add_child(_dim)
 	_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
-	var panel := Panel.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = PANEL_COLOR
-	sb.set_corner_radius_all(16)
-	panel.add_theme_stylebox_override("panel", sb)
+	var panel := Kit.panel(Kit.WHITE, 6)
 	_dim.add_child(panel)
-	_place(panel, Control.PRESET_CENTER, -380, -225, 380, 235)
+	Kit.place(panel, Control.PRESET_CENTER, -430, -270, 430, 270)
+	var title := Kit.label("Ayarlar", 52, Kit.BLACK, 900)
+	panel.add_child(title)
+	title.position = Vector2(48, 30)
 
-	panel.add_child(_mk_label("Ayarlar", 40, Vector2(30, 18)))
-
-	panel.add_child(_mk_label("Əhval", 28, Vector2(30, 112)))
-	var mood_names := ["Gün batımı", "Gündüz", "Gecə"]
-	for i in 3:
-		var b := _mk_button(mood_names[i], 24, true)
-		panel.add_child(b)
-		b.position = Vector2(250 + i * 165, 100)
-		b.size = Vector2(155, 52)
-		b.pressed.connect(_on_mood.bind(i))
-		_mood_btns.append(b)
-
-	panel.add_child(_mk_label("Keyfiyyət", 28, Vector2(30, 202)))
-	var qual_names := ["Yüksək", "Aşağı"]
-	for i in 2:
-		var b := _mk_button(qual_names[i], 24, true)
-		panel.add_child(b)
-		b.position = Vector2(250 + i * 190, 190)
-		b.size = Vector2(180, 52)
-		b.pressed.connect(_on_quality.bind(i))
-		_qual_btns.append(b)
-
-	panel.add_child(_mk_label("Səs", 28, Vector2(30, 292)))
+	_row_label(panel, "Vaxt", 138)
+	_segments(panel, ["Gün batımı", "Gündüz", "Gecə"], 138, _mood_btns, _on_mood)
+	_row_label(panel, "Keyfiyyət", 228)
+	_segments(panel, ["Yüksək", "Aşağı"], 228, _qual_btns, _on_quality)
+	_row_label(panel, "Səs", 318)
 	_vol = HSlider.new()
 	_vol.min_value = 0.0
 	_vol.max_value = 100.0
 	_vol.step = 5.0
 	_vol.focus_mode = Control.FOCUS_NONE
+	_vol.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_vol.add_theme_stylebox_override("slider", Kit.box(Color(0, 0, 0, 0.18), 0, 0, 5))
+	_vol.add_theme_stylebox_override("grabber_area", Kit.box(Kit.BLACK, 0, 0, 5))
+	_vol.add_theme_stylebox_override("grabber_area_highlight", Kit.box(Kit.BLACK, 0, 0, 5))
+	var gr := _grabber()
+	for k in ["grabber", "grabber_highlight", "grabber_disabled"]:
+		_vol.add_theme_icon_override(k, gr)
 	panel.add_child(_vol)
-	_vol.position = Vector2(250, 298)
-	_vol.size = Vector2(280, 36)
+	_vol.position = Vector2(262, 324)
+	_vol.size = Vector2(430, 44)
 	_vol.value_changed.connect(_on_volume)
-	_vol_label = _mk_label("", 26, Vector2(550, 292))
+	_vol_label = Kit.label("", 30, Kit.BLACK, 700)
 	panel.add_child(_vol_label)
+	_vol_label.position = Vector2(716, 324)
 
-	var close_btn := _mk_button("Bağla (ESC)", 28, false, BLUE)
+	var close_btn := Kit.button("Bağla", 34, "solid", "Esc")
 	panel.add_child(close_btn)
-	close_btn.position = Vector2(250, 375)
-	close_btn.size = Vector2(260, 60)
+	Kit.place(close_btn, Control.PRESET_BOTTOM_LEFT, 48, -124, 330, -44)
 	close_btn.pressed.connect(close_panel)
 
 	_gs.changed.connect(_refresh)
@@ -162,42 +148,42 @@ func _input(event: InputEvent) -> void:
 
 # ---------- Köməkçilər ----------
 
-func _place(c: Control, preset: Control.LayoutPreset, l: float, t: float, r: float, b: float) -> void:
-	c.set_anchors_preset(preset)
-	c.offset_left = l
-	c.offset_top = t
-	c.offset_right = r
-	c.offset_bottom = b
+func _row_label(panel: Control, text: String, y: float) -> void:
+	var l := Kit.label(text, 30, Kit.BLACK, 600)
+	panel.add_child(l)
+	Kit.place(l, Control.PRESET_TOP_LEFT, 48, y, 250, y + 60)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 
 
-func _mk_label(text: String, font_px: int, pos: Vector2) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.position = pos
-	l.add_theme_font_size_override("font_size", font_px)
-	l.add_theme_color_override("font_color", Color.WHITE)
-	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
-	l.add_theme_constant_override("outline_size", 4)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return l
+## Yan-yana seçim: bitişik xanalar, seçilən qara fonda sarı yazı.
+func _segments(panel: Control, names: Array, y: float, out: Array[Button], cb: Callable) -> void:
+	var w := 550.0 / names.size()
+	for i in names.size():
+		var b := Button.new()
+		b.text = names[i]
+		b.toggle_mode = true
+		b.focus_mode = Control.FOCUS_NONE
+		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		b.add_theme_font_override("font", Kit.font(700))
+		b.add_theme_font_size_override("font_size", 27)
+		for st in ["font_color", "font_hover_color"]:
+			b.add_theme_color_override(st, Kit.BLACK)
+		for st in ["font_pressed_color", "font_hover_pressed_color"]:
+			b.add_theme_color_override(st, Kit.YELLOW)
+		b.add_theme_stylebox_override("normal", Kit.box(Kit.WHITE, 0, 0, 0, 3))
+		b.add_theme_stylebox_override("hover", Kit.box(Color("#e9e9e9"), 0, 0, 0, 3))
+		b.add_theme_stylebox_override("pressed", Kit.box(Kit.BLACK, 0, 0, 0, 3))
+		b.add_theme_stylebox_override("hover_pressed", Kit.box(Kit.BLACK, 0, 0, 0, 3))
+		panel.add_child(b)
+		b.position = Vector2(262 + i * (w - 3.0 if names.size() > 1 else w), y)
+		b.size = Vector2(w, 60)
+		b.pressed.connect(cb.bind(i))
+		out.append(b)
 
 
-func _mk_button(text: String, font_px: int, toggle: bool, base: Color = GRAY) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.toggle_mode = toggle
-	b.focus_mode = Control.FOCUS_NONE   # SPACE/ENTER düyməni ikinci dəfə işə salmasın
-	b.add_theme_font_size_override("font_size", font_px)
-	var on := BLUE if toggle else base.darkened(0.2)
-	_style(b, "normal", base)
-	_style(b, "hover", base.lightened(0.15))
-	_style(b, "pressed", on)
-	_style(b, "hover_pressed", on.lightened(0.1))
-	return b
-
-
-func _style(b: Button, state: String, color: Color) -> void:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = color
-	sb.set_corner_radius_all(14)
-	b.add_theme_stylebox_override(state, sb)
+## Səs sürgüsünün tutacağı: qara haşiyəli sarı kvadrat.
+func _grabber() -> ImageTexture:
+	var img := Image.create(28, 40, false, Image.FORMAT_RGBA8)
+	img.fill(Color.BLACK)
+	img.fill_rect(Rect2i(4, 4, 20, 32), Kit.YELLOW)
+	return ImageTexture.create_from_image(img)

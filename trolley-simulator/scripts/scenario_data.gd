@@ -15,10 +15,10 @@ enum Route { MAIN, BRANCH, LOOP, BRIDGE }
 @export var means: bool = false
 ## Müdaxilə üçün son məkan (z, metr). Tramvay bu z-ə çatanda vaxt bitir (`late`).
 @export var dl: float = 0.0
-## Tramvayın müdaxilə OLMADAN dayandığı z (5 nəfərə dəyir).
-@export var stop_z_idle: float = 28.5
-## Tramvayın müdaxilədən SONRA dayandığı z.
-@export var stop_z_act: float = 28.5
+## Müdaxilə OLMADAN ilk toqquşmanın z-i (tramvayın qabağı; sonra əyləc yolu gəlir).
+@export var stop_z_idle: float = 29.7
+## Müdaxilədən SONRA ilk toqquşmanın z-i.
+@export var stop_z_act: float = 29.7
 ## Müdaxilədən sonra tramvayın getdiyi yol.
 @export var route_act: Route = Route.MAIN
 ## Körpü və itələmə ardıcıllığı lazımdırmı (ssenari 2 və 4).

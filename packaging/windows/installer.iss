@@ -3,7 +3,7 @@
 ;   iscc /DAppVersion=1.0.1 /DSrcDir=<exe və pck olan qovluq> installer.iss
 
 #ifndef AppVersion
-  #define AppVersion "1.2.0"
+  #define AppVersion "1.3.0"
 #endif
 ; /DLite=1 — Yüngül versiya (daxili/zəif videokartlar). Eyni AppId: biri digərinin üstünə quraşdırılır.
 #ifdef Lite

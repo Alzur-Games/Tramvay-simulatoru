@@ -78,7 +78,7 @@ static func _ballast_material() -> Material:
 	var mood: int = int(gs.mood) if gs != null else 1
 	if _ballast_mat == null:
 		_ballast_mat = Gfx.street("gravel", mood)
-	(_ballast_mat as ShaderMaterial).set_shader_parameter("wetness", float(Gfx.WET[mood]) * 0.6)
+	(_ballast_mat as ShaderMaterial).set_shader_parameter("wetness", float(Gfx.WET[mood]) * 0.2)
 	return _ballast_mat
 
 
@@ -111,7 +111,8 @@ static func ballast(pts: PackedVector2Array, half_w: float, y: float) -> MeshIns
 
 
 ## Şpallar: yol boyu hər `spacing` metrdən bir, relslərə perpendikulyar tünd taxta zolaq (tək MultiMesh).
-static func sleepers(pts: PackedVector2Array, spacing: float = 0.9, y_off: float = 0.0) -> MultiMeshInstance3D:
+## others: digər yolların nöqtələri; mərkəz xətləri 1.3 m-dən yaxındırsa (strelka) bu yolun şpalı qoyulmur (üst-üstə düşmə).
+static func sleepers(pts: PackedVector2Array, spacing: float = 0.75, y_off: float = 0.0, others: Array = []) -> MultiMeshInstance3D:
 	var xfs: Array = []
 	var carry := 0.0
 	for i in range(1, pts.size()):
@@ -126,14 +127,21 @@ static func sleepers(pts: PackedVector2Array, spacing: float = 0.9, y_off: float
 		while s < seg:
 			var p := a + d * s
 			# üstü 0.09 (rels altlığı), ballast (0.03) üstündən 6 sm qalxır
-			xfs.append(Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, 0.04 + y_off, p.y)))
+			if _dist_to(p, others) > 1.3:
+				# hər şpal azca fərqli: bucaq, sürüşmə (tam eyni taxtalar süni görünür)
+				var h := fposmod(sin(p.y * 12.9898 + p.x * 4.1) * 437.58, 1.0)
+				xfs.append(Transform3D(Basis(Vector3.UP, yaw + (h - 0.5) * 0.03), Vector3(p.x + (h - 0.5) * 0.05, 0.04 + y_off, p.y)))
 			s += spacing
 		carry = s - seg
 	var bm := BoxMesh.new()
 	bm.size = Vector3(2.3, 0.1, 0.22)
 	var m := StandardMaterial3D.new()
-	m.albedo_color = Color("#3a342e")
-	m.roughness = 0.95
+	m.albedo_color = Color("#4a4139")
+	m.albedo_texture = Gfx.tex("plaster_alb.jpg")
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = true
+	m.uv1_scale = Vector3(0.9, 0.9, 3.0)
+	m.roughness = 0.92
 	bm.material = m
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -230,13 +238,86 @@ static func rail(pts: PackedVector2Array, offset: float, y_off: float = 0.0) -> 
 	return _extrude(pts, offset, _rail_profile(), RAIL_BASE + y_off, _steel(Color("#9aa0a8"), 0.32, 0.85))
 
 
-## Ballast + şpallar + iki rels. y_off: üst-üstə düşən yollarda z-mübarizəsinin qarşısını alır.
-static func build_track(pts: PackedVector2Array, y_off: float = 0.0) -> Node3D:
+## Nöqtənin digər yolların mərkəz xəttinə ən qısa məsafəsi (yoxdursa böyük ədəd).
+static func _dist_to(p: Vector2, others: Array) -> float:
+	var best := 1000.0
+	for line in others:
+		var l: PackedVector2Array = line
+		for i in range(1, l.size()):
+			if minf(l[i].y, l[i - 1].y) > p.y + 3.0 or maxf(l[i].y, l[i - 1].y) < p.y - 3.0:
+				continue
+			best = minf(best, p.distance_to(Geometry2D.get_closest_point_to_segment(p, l[i - 1], l[i])))
+	return best
+
+
+## Uzun parçaları `step` m-lik hissələrə bölür (yalnız z aralığında; bordürün strelkada dəqiq kəsilməsi üçün).
+static func _resample(pts: PackedVector2Array, step: float, z0: float, z1: float) -> PackedVector2Array:
+	var out := PackedVector2Array([pts[0]])
+	for i in range(1, pts.size()):
+		var a := pts[i - 1]
+		var b := pts[i]
+		if b.y > z0 and a.y < z1:
+			var n := int(ceil(a.distance_to(b) / step))
+			for k in range(1, n):
+				out.append(a.lerp(b, float(k) / float(n)))
+		out.append(b)
+	return out
+
+
+const BED_HALF := 1.62      # çınqıl yatağının yarım eni
+const BED_Y := 0.062        # çınqılın üstü (şpal 0.09: 3 sm qabarır)
+
+## Yatağın iki kənarında alçaq qranit bordür; digər yolun yatağına girən hissələr buraxılır (strelka açıq qalır).
+static func bed_kerbs(pts: PackedVector2Array, others: Array) -> Node3D:
 	var root := Node3D.new()
-	root.add_child(ballast(pts, 1.7, 0.03 + y_off))
-	root.add_child(sleepers(pts, 0.9, y_off))
+	var fine := _resample(pts, 0.4, -12.0, 60.0)
+	var prof := PackedVector2Array([Vector2(-0.07, 0.0), Vector2(0.07, 0.0), Vector2(0.07, 0.085), Vector2(0.055, 0.1), Vector2(-0.055, 0.1), Vector2(-0.07, 0.085)])
+	for side in [-1.0, 1.0]:
+		var run := PackedVector2Array()
+		for i in fine.size():
+			var t := _tangent(fine, i)
+			var q: Vector2 = fine[i] + Vector2(-t.y, t.x) * side * (BED_HALF + 0.07)
+			var ok: bool = others.is_empty() or _dist_to(q, others) > BED_HALF + 0.12
+			if ok:
+				run.append(fine[i])
+			if (not ok or i == fine.size() - 1) and run.size() > 1:
+				root.add_child(_extrude(run, side * (BED_HALF + 0.07), prof, 0.0, Gfx.street("curb", _mood())))
+			if not ok:
+				run = PackedVector2Array()
+	return root
+
+
+static func _mood() -> int:
+	var gs := (Engine.get_main_loop() as SceneTree).root.get_node_or_null("GameSettings")
+	return int(gs.mood) if gs != null else 1
+
+
+## Çınqıl yatağı + bordür + şpallar + iki rels. y_off: üst-üstə düşən yollarda z-mübarizəsinin qarşısını alır.
+## others: eyni səhnədəki digər yollar (strelkada bordür və şpallar kəsişməsin).
+static func build_track(pts: PackedVector2Array, y_off: float = 0.0, others: Array = []) -> Node3D:
+	var root := Node3D.new()
+	root.add_child(ballast(pts, BED_HALF, BED_Y + y_off))
+	root.add_child(bed_kerbs(pts, others))
+	root.add_child(sleepers(pts, 0.75, y_off, others if y_off > 0.0 else []))
 	root.add_child(rail(pts, RAIL_GAUGE_HALF, y_off))
 	root.add_child(rail(pts, -RAIL_GAUGE_HALF, y_off))
+	return root
+
+
+## Piyada keçidində yol döşəməsi: relslərin arasında və yanlarında rezin lövhələr (adamlar şpalların üstündən keçməsin).
+static func crossing_panels(x: float, z: float, half_len: float = 1.7) -> Node3D:
+	var root := Node3D.new()
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color("#2c2c2d")
+	m.roughness = 0.85
+	for cfg in [[0.0, 1.26], [-1.21, 0.82], [1.21, 0.82]]:
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(cfg[1], 0.15, half_len * 2.0)
+		mi.mesh = bm
+		mi.material_override = m
+		mi.position = Vector3(x + float(cfg[0]), 0.072, z)
+		root.add_child(mi)
 	return root
 
 
@@ -282,6 +363,7 @@ static func _seg_hit(a: Vector2, b: Vector2, c: Vector2, d: Vector2) -> Vector2:
 ## main_pts: əsas yol, branch_pts: budaq yolun ayrılma nöqtəsindən sonrakı hissəsi (eyni y_off ilə çəkilir).
 static func junction(main_pts: PackedVector2Array, branch_pts: PackedVector2Array, y_off: float = 0.005) -> Node3D:
 	var root := Node3D.new()
+	root.name = "Junction"
 	if branch_pts.size() < 3 or main_pts.size() < 2:
 		return root
 	var offs: Array[float] = [-RAIL_GAUGE_HALF, RAIL_GAUGE_HALF]
@@ -289,8 +371,11 @@ static func junction(main_pts: PackedVector2Array, branch_pts: PackedVector2Arra
 	# 1) Strelka dilləri: rels başının üstündə 2 mm qalxan, 2,8 m uzunluqda nazikdən enliyə
 	var tongue_mat := _steel(Color("#c9cdd3"), 0.22, 0.9)
 	var head := _head_of(branch_pts, 2.8)
+	var tongues := Node3D.new()   # game.gd qol çəkiləndə bu node-u yana sürüşdürür (strelka çevrilir)
+	tongues.name = "Tongues"
+	root.add_child(tongues)
 	for o in offs:
-		root.add_child(_extrude(head, o, _tongue_profile(), RAIL_TOP - 0.03 + y_off + 0.002, tongue_mat, 2.8))
+		tongues.add_child(_extrude(head, o, _tongue_profile(), RAIL_TOP - 0.03 + y_off + 0.002, tongue_mat, 2.8))
 
 	# 2) Çarpaz çubuq (dillərin bağlayıcısı), ayrılmadan 1,6 m sonra
 	var run := 0.0
@@ -306,7 +391,7 @@ static func junction(main_pts: PackedVector2Array, branch_pts: PackedVector2Arra
 			rod.transform = Transform3D(Basis(Vector3.UP, atan2(t.x, t.y)),
 					Vector3(branch_pts[i].x, RAIL_BASE + 0.035 + y_off, branch_pts[i].y))
 			rod.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			root.add_child(rod)
+			tongues.add_child(rod)
 			break
 
 	# 3) Frog: budaq relsinin əsas yolun əks tərəfdəki relsini ilk kəsdiyi nöqtə

@@ -14,12 +14,16 @@ varying vec3 wpos;
 varying vec3 wnrm;
 varying vec4 inst_col;
 varying flat vec3 seed;
+varying vec3 lpos;        // qutunun öz koordinatı (m), küncdən
+varying flat vec3 dims;
 
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnrm = normalize(mat3(MODEL_MATRIX) * NORMAL);
 	inst_col = COLOR;
 	seed = floor(MODEL_MATRIX[3].xyz);
+	dims = vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz));
+	lpos = (VERTEX + 0.5) * dims;
 }
 
 float hash13(vec3 p) {
@@ -42,19 +46,23 @@ void fragment() {
 		float kind = hash13(seed + 3.0);
 		vec2 cell = kind < 0.4 ? vec2(3.0, 3.2) : (kind < 0.75 ? vec2(2.2, 3.3) : vec2(4.2, 3.4));
 		vec2 hw = kind < 0.4 ? vec2(0.26, 0.31) : (kind < 0.75 ? vec2(0.30, 0.34) : vec2(0.42, 0.29));   // xananın payı (yarım)
-		vec2 u = p / cell;
+		// xana binanın eninə tam sığır: küncdə yarımçıq pəncərə qalmır; damda 1.2 m parapet
+		vec2 wh = vec2(xs ? dims.z : dims.x, dims.y - 1.2);
+		cell = wh / max(floor(wh / cell), vec2(1.0));
+		vec2 u = vec2(xs ? lpos.z : lpos.x, lpos.y) / cell;
 		vec2 id = floor(u);
 		vec2 f = fract(u) - vec2(0.5, 0.52);
 		vec2 fw2 = fwidth(u);
 		vec2 aa = max(fw2, vec2(0.004));
 		vec2 m2 = 1.0 - smoothstep(hw - aa * 0.5, hw + aa * 0.5, abs(f));
-		float win = m2.x * m2.y;
+		float par = step(dims.y - 1.2, lpos.y);
+		float win = m2.x * m2.y * (1.0 - par);
 		vec2 fo = hw + vec2(0.035);
 		vec2 mf = 1.0 - smoothstep(fo - aa * 0.5, fo + aa * 0.5, abs(f));
-		float fr = mf.x * mf.y - win;                                      // çərçivə
+		float fr = mf.x * mf.y * (1.0 - par) - win;                                      // çərçivə
 		float far_m = smoothstep(0.35, 0.9, max(fw2.x, fw2.y));            // uzaqda orta örtük
 		float avg = 4.0 * hw.x * hw.y;
-		win = mix(win, avg, far_m);
+		win = mix(win, avg * (1.0 - par), far_m);
 		fr *= 1.0 - far_m;
 		float h = hash13(vec3(id, 1.0) + seed);
 		float hi = hash13(vec3(id, 5.0) + seed);

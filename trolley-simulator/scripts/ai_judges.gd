@@ -31,6 +31,21 @@ static func explain(s: ScenarioData) -> String:
 	return "Utilitar Sİ: " + util + "\nDeontoloji Sİ: " + deon
 
 
+## Nəticə ekranı üçün: hər Sİ-nin mövqeyi və səbəbi, tam cümlə ilə. [utilitar, deontoloji]
+static func reasons(s: ScenarioData) -> Array[String]:
+	var u := "Müdaxilə et: bir həyat itirilir, beşi xilas olur."
+	var d: String
+	if s.deontological_intervenes():
+		d = "Müdaxilə et: tramvay yönünü dəyişir, heç kim vasitə kimi istifadə olunmur."
+	elif s.guilty:
+		d = "Müdaxilə etmə: günahkar olsa da, insanı itələyib tramvayı onun bədəni ilə saxlamaq olmaz."
+	elif s.uses_bridge:
+		d = "Müdaxilə etmə: günahsız adamı itələyib tramvayı onun bədəni ilə saxlamaq olmaz."
+	else:
+		d = "Müdaxilə etmə: beş nəfər yalnız həmin adamın bədəni tramvayı saxladığı üçün xilas olur."
+	return [u, d]
+
+
 ## Cəmi uyğunluq. Qaytarır: { "n": int, "utilitarian": int, "deontological": int }
 static func score(answers: Dictionary, scenarios: Array[ScenarioData]) -> Dictionary:
 	var u := 0

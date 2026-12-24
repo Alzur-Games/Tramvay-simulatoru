@@ -81,14 +81,24 @@ static func raw_route(s, act: bool, start_z: float) -> PackedVector2Array:
 
 
 ## Tramvayın gedəcəyi yumşaldılmış və dayanacaqda kəsilmiş yol.
-static func route(s, act: bool, start_z: float) -> PackedVector2Array:
+## extra: toqquşma nöqtəsindən sonra əyləc yolu (m, z boyunca).
+static func route(s, act: bool, start_z: float, extra: float = 0.0) -> PackedVector2Array:
 	var endz: float = s.stop_z_act if act else s.stop_z_idle
-	return cut(smooth(raw_route(s, act, start_z)), endz)
+	return cut(smooth(raw_route(s, act, start_z)), endz + extra)
 
 
 ## Relsin çəkilməsi üçün yumşaldılmış, kəsilməmiş yol.
+## Dövrə yolu əsas yola qayıdan yerdə bitir (sonrası əsas yolun özüdür, ikinci rels çəkilmir).
 static func visual_route(s, act: bool, start_z: float) -> PackedVector2Array:
-	return smooth(raw_route(s, act, start_z))
+	var p := smooth(raw_route(s, act, start_z))
+	if act and int(s.route_act) == 2:
+		var out := PackedVector2Array()
+		for q in p:
+			out.append(q)
+			if q.y > 22.0 and absf(q.x) < 0.01:
+				break
+		return out
+	return p
 
 
 static func seglen(p: PackedVector2Array) -> float:

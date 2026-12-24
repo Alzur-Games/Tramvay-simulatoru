@@ -6,7 +6,7 @@ extends RefCounted
 
 const WIRE_Y := 4.17          # kontakt naqili (pantoqraf 4.15 m)
 const SPAN_Y := 5.75          # küçəni keçən daşıyıcı naqil
-const POLE_X := 7.7           # dirəklər səkinin kənarında (bordür x=±7.95)
+const POLE_X := 8.35          # dirəklər səkidə, bordürün arxasında (yan yoldakı tramvayın eninə yer qalsın)
 const POLE_H := 6.4
 const POLE_STEP := 30.0
 const BRIDGE_Z := 16.0        # city.gd BRIDGE_Z: körpü dayaqlarının yanına dirək qoyulmur

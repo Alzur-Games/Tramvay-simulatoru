@@ -1,111 +1,116 @@
 extends Control
-## Nəticə ekranı: qərar mətni, iki Sİ-nin mühakiməsi və uyğunluq hesabı.
-## 2026-12-17: refleksiya sualı ("Bu qərarı niyə verdin?") və cavab düymələri istifadəçinin qərarı ilə silindi.
-## Panel sol-aşağıda durur ki, qəza səhnəsini örtməsin; hündürlüyü mətnə görə yuxarı doğru böyüyür.
-## Sağ-aşağıda: Yenidən / Növbəti ssenari / Menyu. game.gd show_result / hide_result çağırır.
+## Nəticə ekranı (v1.3.0): solda sarı lövhə — nə baş verdi, seçilmiş yolun sxemi, iki Sİ-nin mövqeyi və səninlə uyğunluğu.
+## Qəza səhnəsi lövhənin sağında açıq qalır (kamera sürüşdürülür, bax: camera_rig.gd). game.gd show_result / hide_result çağırır.
 
-const PANEL_COLOR := Color(0.03, 0.05, 0.08, 0.82)
-const GREEN := Color("#3ac45a")
-const BLUE := Color("#2f6df0")
-const GRAY := Color(0.20, 0.24, 0.30)
+const Kit := preload("res://scripts/ui_kit.gd")
+const Diagram := preload("res://scripts/track_diagram.gd")
+const PANEL_W := 700.0
 
 var _gm: Node
-var _msg: Label
-var _judges: Label
+var _head: Label
+var _sub: Label
+var _dia
+var _judges: Array = []      # [ad, mövqe, səbəb, uyğunluq] etiketləri
 var _score: Label
-var _hint: Label
-var _panel: PanelContainer
-var _btns: HBoxContainer
 
 
 func _ready() -> void:
 	_gm = get_node("/root/GameManager")
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-
-	_panel = PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = PANEL_COLOR
-	sb.set_corner_radius_all(16)
-	sb.content_margin_left = 26
-	sb.content_margin_right = 26
-	sb.content_margin_top = 20
-	sb.content_margin_bottom = 20
-	_panel.add_theme_stylebox_override("panel", sb)
-	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_panel)
-	# Sol-aşağı küncə bağlıdır, hündürlük mətnə görə YUXARI böyüyür (alt sətirlə üst-üstə düşmür)
-	_panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	# 2026-12-17 responsiv: panelin altı düymə sırasından yuxarıdadır (dar ekranda üst-üstə düşmürdü), eni ekrana sığır (_layout)
-	_panel.offset_left = 20
-	_panel.offset_right = 1000
-	_panel.offset_top = -170
-	_panel.offset_bottom = -170
+	var plate := Kit.panel(Kit.YELLOW)
+	add_child(plate)
+	Kit.place(plate, Control.PRESET_LEFT_WIDE, 0, 0, PANEL_W, 0)
 
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 12)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_panel.add_child(box)
+	box.add_theme_constant_override("separation", 0)
+	plate.add_child(box)
+	Kit.place(box, Control.PRESET_FULL_RECT, 52, 48, -52, -270)
 
-	_msg = _label(28, Color.WHITE)
-	_judges = _label(22, Color(0.88, 0.91, 0.94))
-	_score = _label(22, Color("#ffcf3a"))
-	for l in [_msg, _judges, _score]:
-		box.add_child(l)
+	_head = Kit.label("", 54, Kit.BLACK, 900, true)
+	_head.add_theme_constant_override("line_spacing", -12)
+	box.add_child(_head)
+	_sub = Kit.label("", 28, Kit.BLACK, 500, true)
+	box.add_child(_sub)
+	box.add_child(_gap(22))
+	var dp := Kit.panel(Kit.WHITE, 6)
+	dp.custom_minimum_size = Vector2(0, 148)
+	box.add_child(dp)
+	_dia = Diagram.new()
+	dp.add_child(_dia)
+	Kit.place(_dia, Control.PRESET_FULL_RECT, 22, 16, -22, -16)
+	box.add_child(_gap(24))
+	for name in ["Utilitar Sİ", "Deontoloji Sİ"]:
+		var ln := ColorRect.new()
+		ln.color = Kit.BLACK
+		ln.custom_minimum_size = Vector2(0, 3)
+		ln.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_child(ln)
+		box.add_child(_gap(10))
+		var row := HBoxContainer.new()
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_child(row)
+		var n := Kit.label(name, 30, Kit.BLACK, 800)
+		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(n)
+		var m := Kit.label("", 24, Kit.BLACK, 700)
+		m.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(m)
+		var why := Kit.label("", 25, Kit.BLACK, 500, true)
+		box.add_child(why)
+		box.add_child(_gap(16))
+		_judges.append([m, why])
+	_score = Kit.label("", 23, Kit.MUTE, 600, true)
+	box.add_child(_score)
 
-	_hint = _label(20, Color(0.86, 0.9, 0.95))
-	_hint.autowrap_mode = TextServer.AUTOWRAP_OFF
-	_hint.text = "ENTER — yenidən     N — növbəti     M — menyu     1–4 — başqa ssenari     ESC — çıxış"
-	var hsb := StyleBoxFlat.new()
-	hsb.bg_color = Color(0, 0, 0, 0.45)
-	hsb.set_corner_radius_all(10)
-	hsb.content_margin_left = 14
-	hsb.content_margin_right = 14
-	hsb.content_margin_top = 6
-	hsb.content_margin_bottom = 6
-	_hint.add_theme_stylebox_override("normal", hsb)
-	add_child(_hint)
-	_hint.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	_hint.offset_left = 30
-	_hint.offset_top = -62
-	_hint.offset_bottom = -22
-	_hint.offset_right = 30 + _hint.get_minimum_size().x
-
-	_btns = HBoxContainer.new()
-	_btns.add_theme_constant_override("separation", 14)
-	_btns.alignment = BoxContainer.ALIGNMENT_END
-	add_child(_btns)
-	_btns.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_btns.offset_left = -900
-	_btns.offset_right = -40
-	_btns.offset_top = -152
-	_btns.offset_bottom = -72
-	var again := _button("Yenidən", 28, GREEN)
-	again.custom_minimum_size = Vector2(230, 80)
-	again.pressed.connect(func(): _gm.start_run())
-	var nxt := _button("Növbəti ssenari", 28, BLUE)
-	nxt.custom_minimum_size = Vector2(290, 80)
+	var nxt := Kit.button("Növbəti ssenari", 38, "solid", "N")
+	plate.add_child(nxt)
+	Kit.place(nxt, Control.PRESET_BOTTOM_WIDE, 52, -244, -52, -152)
 	nxt.pressed.connect(_next)
-	var menu := _button("Menyu", 28, GRAY)
-	menu.custom_minimum_size = Vector2(200, 80)
+	var again := Kit.button("Yenidən", 28, "plain", "Enter")
+	plate.add_child(again)
+	Kit.place(again, Control.PRESET_BOTTOM_LEFT, 56, -112, 280, -56)
+	again.pressed.connect(func(): _gm.start_run())
+	var menu := Kit.button("Ana ekran", 28, "plain", "Esc")
+	plate.add_child(menu)
+	Kit.place(menu, Control.PRESET_BOTTOM_LEFT, 336, -112, 580, -56)
 	menu.pressed.connect(_menu)
-	for b in [menu, nxt, again]:
-		_btns.add_child(b)
 	visible = false
-	get_viewport().size_changed.connect(_layout)
-	_layout()
 
 
-func _layout() -> void:
-	var w := get_viewport_rect().size.x
-	_panel.offset_right = 20.0 + minf(980.0, w - 40.0)
+func _gap(h: float) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(0, h)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return c
 
 
-func show_result(msg: String, judges: String, score: String) -> void:
-	_msg.text = msg
-	_judges.text = judges
-	_score.text = score
+## Arqumentlər köhnə imzadandır (konsol jurnalı üçün); ekran GameManager-dəki cavabdan qurulur.
+func show_result(_msg: String, _judges_text: String, _score_text: String) -> void:
+	var s = _gm.scenario()
+	var acted: bool = _gm.acted
+	_head.text = "1 nəfər həlak oldu,\n5 nəfər xilas oldu" if acted else "5 nəfər həlak oldu,\n1 nəfər sağ qaldı"
+	var rt := ("%.1f" % float(_gm.reaction_time)).replace(".", ",")
+	if acted:
+		_sub.text = ("Qolu %s saniyəyə çəkdin." if s.uses_lever else ("Günahkarı %s saniyəyə itələdin." if s.guilty else "Adamı %s saniyəyə itələdin.")) % rt
+	else:
+		_sub.text = "Vaxt bitdi, müdaxilə etmədin."
+	_dia.setup(s)
+	_dia.tram_z = float(s.stop_z_act if acted else s.stop_z_idle) - 3.0
+	_dia.acted = acted
+	_dia.decided = true
+	_dia.over = true
+	_dia.queue_redraw()
+	var agree := [AIJudges.matches_utilitarian(s, acted), AIJudges.matches_deontological(s, acted)]
+	var why := AIJudges.reasons(s)
+	for i in 2:
+		(_judges[i][0] as Label).text = "səninlə razıdır" if agree[i] else "səninlə razı deyil"
+		(_judges[i][0] as Label).add_theme_color_override("font_color", Kit.BLACK if agree[i] else Kit.RED.darkened(0.15))
+		(_judges[i][1] as Label).text = why[i]
+	var sc := AIJudges.score(_gm.answers, _gm.scenarios)
+	_score.text = "Oynadığın %d ssenaridən %d-də utilitar, %d-də deontoloji baxışla eyni qərarı vermisən." % [sc["n"], sc["utilitarian"], sc["deontological"]]
+	_score.visible = int(sc["n"]) > 1
 	visible = true
 
 
@@ -119,7 +124,7 @@ func _next() -> void:
 
 
 func _menu() -> void:
-	_gm.select_scenario(int(_gm.current))
+	_gm.back_to_menu()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -131,28 +136,3 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.physical_keycode == KEY_M:
 		_menu()
 		get_viewport().set_input_as_handled()
-
-
-func _label(font_px: int, color: Color) -> Label:
-	var l := Label.new()
-	l.add_theme_font_size_override("font_size", font_px)
-	l.add_theme_color_override("font_color", color)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return l
-
-
-func _button(text: String, font_px: int, base: Color) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.focus_mode = Control.FOCUS_NONE   # SPACE/ENTER düyməni ikinci dəfə işə salmasın
-	b.add_theme_font_size_override("font_size", font_px)
-	for st in ["normal", "hover", "pressed"]:
-		var sb := StyleBoxFlat.new()
-		match st:
-			"normal": sb.bg_color = base
-			"hover": sb.bg_color = base.lightened(0.15)
-			_: sb.bg_color = base.darkened(0.2)
-		sb.set_corner_radius_all(12)
-		b.add_theme_stylebox_override(st, sb)
-	return b

@@ -1,4 +1,5 @@
 shader_type spatial;
+render_mode cull_disabled;   // GLB-də ön şüşənin aşağı hissəsinin üzü içəri baxır: tək üzlü çəkiləndə tramvayın qabağında dəlik qalırdı
 // Tramvay pəncərələri (v1.2.0): düz sarı/qara lövhə əvəzinə salon görünür: tavan işığı, oturacaq siluetləri, dirəklər; gündüz səma əksi.
 uniform float lit = 0.0;             // 0 gündüz .. 1 gecə
 uniform float ek = 1.0;              // OpenGL-də emissiya zəif çıxır
@@ -50,7 +51,10 @@ void fragment() {
 			col = vec3(0.95, 0.65, 0.10);
 		}
 	} else {
-		col = vec3(0.25, 0.23, 0.20) * mix(0.4, 1.0, smoothstep(1.2, 2.6, lp.y));   // qabaq/arxa şüşə: kabin tutqun
+		col = vec3(0.25, 0.23, 0.20) * mix(0.4, 1.0, smoothstep(1.2, 2.6, lp.y)) * mix(0.35, 1.0, smoothstep(1.0, 1.5, lp.y));   // qabaq/arxa şüşə: kabin tutqun, aşağıda pult
+	}
+	if (abs(ln.x) <= 0.5) {
+		col *= mix(1.0, 0.16, lit);                              // gecə kabin işıqsızdır
 	}
 	vec3 warm = vec3(1.0, 0.84, 0.60);
 	EMISSION = col * mix(vec3(0.035), warm * 0.62, lit) * ek;

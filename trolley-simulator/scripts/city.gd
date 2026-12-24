@@ -693,6 +693,31 @@ func _build_trees() -> void:
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
 		add_child(mmi)
+		_add_tree_pits(self, xs)
+
+
+## Ağacın dibi: metal çərçivəli torpaq kvadratı (əvvəl gövdə birbaşa plitədən çıxırdı).
+var _pit_mats: Array = []
+func _add_tree_pits(parent: Node3D, xs: Array) -> void:
+	if _pit_mats.is_empty():
+		var soil := _mat(Color(0.105, 0.08, 0.06), 1.0)
+		var iron := _mat(Color(0.10, 0.10, 0.105), 0.6)
+		_pit_mats = [[iron, Vector3(1.36, 0.03, 1.36), 0.165], [soil, Vector3(1.2, 0.03, 1.2), 0.172]]
+	for cfg in _pit_mats:
+		var bm := BoxMesh.new()
+		bm.size = cfg[1]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = bm
+		mm.instance_count = xs.size()
+		for i in xs.size():
+			var o: Vector3 = (xs[i] as Transform3D).origin
+			mm.set_instance_transform(i, Transform3D(Basis(), Vector3(o.x, cfg[2], o.z)))
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.material_override = cfg[0]
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(mmi)
 
 
 ## 7.D.1: körpüsüz ssenarilərdə (1, 3) körpü aralığı (GAP, PROP_ZONE) küçənin qalanı kimi dolur.
@@ -784,6 +809,7 @@ func _build_filler() -> void:
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
 		_filler.add_child(mmi)
+		_add_tree_pits(_filler, xs)
 
 
 ## 7.D.1: körpü yalnız uses_bridge ssenarilərdə (2, 4) görünür; digərlərində onun yerini _filler tutur.
@@ -830,6 +856,20 @@ func _build_dense_city() -> void:
 			var bx: float = side * (ROW_X + DEPTH / 2.0)
 			cont.append([bx, z + w / 2.0, DEPTH, h, w, _dense_color(rng, tints, Vector2(bx, z).length(), haze)])
 			z += w + 0.4
+		# v1.3.0: küçə arxaya da davam edir (əvvəl relslər z=-140-da göydələnə dirənirdi)
+		var zb := Z_MIN - 0.4
+		while zb > -DENSE_Z_END + 8.0:
+			var wb: float = LOTS[names[rng.randi() % names.size()]]
+			cont.append([side * (ROW_X + DEPTH / 2.0), zb - wb / 2.0, DEPTH, rng.randf_range(17.0, 25.0), wb, _dense_color(rng, tints, Vector2(14.0, zb).length(), haze)])
+			zb -= wb + 0.4
+		for part in [[ROW_X - 8.0, 0.16, 8.0 + (ROW_X - 8.0) / 2.0, false], [0.3, 0.2, 7.95, true]]:
+			var bs := MeshInstance3D.new()
+			var bb := BoxMesh.new()
+			bb.size = Vector3(part[0], part[1], DENSE_Z_END + Z_MIN)
+			bs.mesh = bb
+			bs.position = Vector3(side * float(part[2]), float(part[1]) / 2.0, (Z_MIN - DENSE_Z_END) / 2.0)
+			bs.material_override = _curb() if part[3] else _wet_stone(false)
+			root.add_child(bs)
 		var sw := MeshInstance3D.new()
 		var sbm := BoxMesh.new()
 		sbm.size = Vector3(ROW_X - 8.0, 0.16, DENSE_Z_END - Z_MAX)
@@ -870,6 +910,9 @@ func _build_dense_city() -> void:
 			_add_far(far, rng, tints, haze, fx, fz)
 	var rx := -240.0
 	while rx < 240.0:
+		if absf(rx) < 45.0:   # küçənin oxunda bina yoxdur: üfüq açıq qalsın
+			rx += 60.0 if high else 120.0
+			continue
 		_add_far(far, rng, tints, haze, rx + rng.randf_range(-15.0, 15.0), -rng.randf_range(190.0, 330.0))
 		rx += 60.0 if high else 120.0
 	var mat := _dense_mat(night)
@@ -970,6 +1013,9 @@ func _build_people() -> void:
 		add_child(w)
 	# [variant, x, z_min, z_max, başlanğıc z, istiqamət (+1: +Z, -1: -Z)]
 	var walkers := [[9, 12.6, -105.0, -45.0, -80.0, 1.0], [10, -12.6, 45.0, 140.0, 120.0, -1.0], [12, -12.4, -110.0, -12.0, -60.0, 1.0]]   # V9, V10, V12 (pafta)
+	if high:   # v1.3.0: küçə boş görünməsin
+		walkers.append_array([[2, 11.9, -58.0, 70.0, 12.0, -1.0], [3, -11.6, -96.0, 20.0, -30.0, -1.0], [6, 12.9, 20.0, 150.0, 60.0, 1.0],
+			[8, -12.9, -20.0, 110.0, 38.0, 1.0], [0, -11.9, 30.0, 170.0, 96.0, -1.0], [1, 12.3, -130.0, -40.0, -96.0, 1.0]])
 	for it in walkers:
 		var p = PersonScript.new()
 		p.setup_variant(it[0])

@@ -39,8 +39,8 @@ static func street(kind: String, mood: int) -> ShaderMaterial:
 			p.merge({"alb": tex("plaster_alb.jpg"), "nrh": tex("plaster_nrh.png"), "tile": 1.7, "tint": Vector3(0.95, 0.98, 0.98),
 				"desat": 0.6, "normal_k": 1.6, "wetness": wet * 0.8, "puddle_amount": 0.0, "dirt_x": 7.8, "dirt_w": 0.10, "dirt_k": 0.35})
 		"gravel":
-			p.merge({"alb": tex("gravel_alb.jpg"), "nrh": tex("gravel_nrh.png"), "tile": 2.2, "tint": Vector3(0.62, 0.58, 0.54),
-				"desat": 0.2, "normal_k": 1.8, "wetness": wet * 0.6, "puddle_amount": 0.0})
+			p.merge({"alb": tex("gravel_alb.jpg"), "nrh": tex("gravel_nrh.png"), "tile": 1.5, "tint": Vector3(0.30, 0.285, 0.275),
+				"desat": 0.35, "normal_k": 2.0, "wetness": wet * 0.2, "puddle_amount": 0.0})
 	return mat("street", p)
 
 

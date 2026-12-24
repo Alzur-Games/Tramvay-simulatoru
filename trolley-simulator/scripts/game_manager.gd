@@ -87,6 +87,12 @@ func start_run() -> void:
 	run_started.emit()
 
 
+## Qaçışı dayandırıb (cavab yazılmır) və ya nəticədən ana ekrana qayıdır.
+func back_to_menu() -> void:
+	_set_phase(Phase.MENU)
+	scenario_changed.emit(current)
+
+
 ## SPACE / ekran düyməsi: qərar. Vaxt bitibsə və ya artıq qərar verilibsə heç nə etmir.
 func decide() -> void:
 	if phase != Phase.RUN or acted or late:
@@ -146,8 +152,11 @@ func _set_phase(p: Phase) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("quit"):
-		get_tree().quit()
+	if event.is_action_pressed("quit"):   # v1.3.0: qaçışda və nəticədə ESC menyuya qaytarır, yalnız menyudan çıxır
+		if phase == Phase.MENU:
+			get_tree().quit()
+		else:
+			back_to_menu()
 	elif event.is_action_pressed("decide"):
 		decide()
 	elif event.is_action_pressed("start"):

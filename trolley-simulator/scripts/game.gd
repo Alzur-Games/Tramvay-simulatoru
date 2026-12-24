@@ -19,7 +19,7 @@ const PushScript := preload("res://scripts/push_sequence.gd")
 const SettingsMenuScript := preload("res://scripts/settings_menu.gd")
 const CatenaryScript := preload("res://scripts/catenary.gd")
 ## Rels xəttinin küçə boyu uzanması (city.gd: Z_MIN -140, şəhər torpağı z=340-da bitir)
-const LINE_Z_FROM := -140.0
+const LINE_Z_FROM := -340.0
 const LINE_Z_TO := 340.0
 
 const SPEED := 9.0        # GameManager.SPEED ilə eyni olmalıdır
@@ -29,6 +29,12 @@ const PH_MENU := 0
 const SLOWMO_SCALE := 0.5
 const SLOWMO_RECOVER := 1.0   # real saniyədə time_scale artımı (~0.5 s-də normal)
 const PH_RUN := 1
+## v1.3.0: toqquşmadan sonra əyləc yolu (m). Adi yolda tramvay dayanana qədər irəliləyir və hər kəsi ona çatanda vurur;
+## körpü və dövrə ssenarilərində iri bədən tramvayı saxlayır (ssenarinin şərti), ona görə yol qısadır.
+const BRAKE_DIST := 7.0
+const BRAKE_DIST_BLOCKED := 1.5
+const FEET_Y := 0.07          # rels yatağının üstü (ayaqlar çınqıla batmasın)
+const END_WAIT := 3.4         # toqquşmadan nəticə ekranına qədər (real s)
 const PH_RESULT := 2
 
 @onready var _scn_root: Node3D = $ScenarioRoot
@@ -49,6 +55,13 @@ var _push = null     # aktiv itələmə ardıcıllığı (push_sequence.gd)
 var _route_idle := PackedVector2Array()
 var _route_act := PackedVector2Array()
 var _end_t := 0.0
+var _hit_s := 0.0            # yol boyu ilk toqquşma məsafəsi
+var _brake := 0.0            # əyləc təcili (m/s²)
+var _pending: Array = []     # hələ vurulmamış qurbanlar
+var _junction: Node3D = null
+var _slots := {true: 0, false: 0}
+var _hit_idx := 0
+var _hit_total := 0
 var _clk := 0.0
 var _horns := {}
 var _crash_view := false
@@ -59,6 +72,7 @@ var _auto_idx := 0
 var _auto_decided := false
 var _shots: Array = []   # "shot" rejimi: ekran görüntüsü alınacaq qaçış saniyələri
 var _shot_idx := 0
+var _dbg_cam := PackedFloat64Array()
 var _applied_mood := -1      # _world-un qurulduğu əhval/keyfiyyət (GameSettings ilə uyğunsuzluq -> yenidən qur)
 var _perf_q := 0             # "perf:" rejimi: 0 = HIGH, 1 = LOW
 var _applied_quality := -1
@@ -157,6 +171,9 @@ func _ready() -> void:
 				for t in sp[2].split(","):
 					_shots.append(float(t))
 			_shots.sort()
+			if OS.get_environment("TP_CAM") != "":
+				_dbg_cam = OS.get_environment("TP_CAM").split_floats(",")
+				_ui.visible = false
 			_auto_start.call_deferred()
 
 
@@ -435,6 +452,7 @@ func _build_night_environment(high: bool) -> void:
 	env.tonemap_exposure = 1.5
 	if get_node("/root/GameSettings").is_compat():   # Yüngül versiya: SDFGI yoxdur, gecə çox qaranlıq qalırdı
 		env.tonemap_exposure = 1.7
+		env.ambient_light_energy = 2.0
 	env.glow_enabled = true
 	env.glow_intensity = 0.8
 	env.glow_strength = 1.0
@@ -554,13 +572,14 @@ func _add_rope(p: Node3D) -> void:
 		if n != p:
 			skel = null
 	var m := StandardMaterial3D.new()
-	m.albedo_color = Color("#a88a55")
-	m.roughness = 0.95
-	for cfg in [[1.25, 0.27], [0.55, 0.19]]:   # [hündürlük, halqa radiusu]
+	m.albedo_color = Color("#8c7347")
+	m.roughness = 1.0
+	# [hündürlük, halqa radiusu]: sinədə (qollar daxil) 3, dizdə 2 nazik dolaq
+	for cfg in [[1.21, 0.262], [1.255, 0.268], [1.30, 0.264], [0.53, 0.178], [0.57, 0.182]]:
 		var r: float = cfg[1]
 		var t := TorusMesh.new()
-		t.inner_radius = r - 0.035   # ip qalınlığı ~7 sm: 15–25 m məsafədən də seçilsin
-		t.outer_radius = r + 0.035
+		t.inner_radius = r - 0.016
+		t.outer_radius = r + 0.016
 		t.rings = 24
 		t.ring_segments = 6
 		var mi := MeshInstance3D.new()
@@ -592,23 +611,35 @@ func _build_scenario() -> void:
 	var s = gm.scenario()
 	if _city != null:
 		_city.set_bridge(s.uses_bridge)   # 7.D.1: körpü yalnız ssenari 2 və 4-də
-	_route_idle = PathUtil.route(s, false, START_Z)
-	_route_act = PathUtil.route(s, true, START_Z)
+	var rt := int(s.route_act)
+	_route_idle = PathUtil.route(s, false, START_Z, BRAKE_DIST)
+	_route_act = PathUtil.route(s, true, START_Z, BRAKE_DIST if rt == 1 else BRAKE_DIST_BLOCKED)
+	_pending = []
+	_junction = null
 	var main_vis: PackedVector2Array = PathUtil.visual_route(s, false, START_Z)
 	var wire_lines: Array = []
 	# 2026-12-17: xətt küçə boyu davam edir (startdan əvvəl və ssenari yolundan sonra düz rels), yoxsa rels havada kəsilirdi
 	var full := _extend_line(main_vis)
-	_scn_root.add_child(TrackBuilder.build_track(full))
 	wire_lines.append(full)
-	var rt := int(s.route_act)
+	var br := PackedVector2Array()
 	if rt == 1 or rt == 2:   # budaq / dövrə yolu: yalnız ayrılma nöqtəsindən sonrakı hissə çəkilir
-		var br := PackedVector2Array()
 		for p in PathUtil.visual_route(s, true, START_Z):
 			if p.y >= -4.001:
 				br.append(p)
-		_scn_root.add_child(TrackBuilder.build_track(br, 0.005))
-		_scn_root.add_child(TrackBuilder.junction(main_vis, br, 0.005))   # strelka dilləri, çubuq, frog
+		if rt == 1:   # v1.3.0: yan yol küçə boyu davam edir (əvvəl z=80-də havada kəsilirdi)
+			var z3 := br[br.size() - 1].y + 5.0
+			while z3 < LINE_Z_TO:
+				br.append(Vector2(br[br.size() - 1].x, z3))
+				z3 += 5.0
+			br.append(Vector2(br[br.size() - 1].x, LINE_Z_TO))
 		wire_lines.append(br)
+	_scn_root.add_child(TrackBuilder.build_track(full, 0.0, [br] if not br.is_empty() else []))
+	_scn_root.add_child(TrackBuilder.crossing_panels(0.0, CityScript.CROSSWALK_Z))
+	if not br.is_empty():
+		_scn_root.add_child(TrackBuilder.build_track(br, 0.005, [full]))
+		_junction = TrackBuilder.junction(main_vis, br, 0.005)   # strelka dilləri, çubuq, frog
+		_set_switch(false)
+		_scn_root.add_child(_junction)
 	_scn_root.add_child(CatenaryScript.build(wire_lines, LINE_Z_FROM + 10.0, LINE_Z_TO - 10.0))
 
 	_tram = TramScript.new()
@@ -629,19 +660,30 @@ func _build_scenario() -> void:
 	# İnsan görünüşləri PersonScript.VARIANTS-dədir
 	for k in 5:
 		var p = _make_person(k)
-		p.position = Vector3(offs[k].x, 0.0, offs[k].y)
+		p.position = Vector3(offs[k].x, FEET_Y, offs[k].y)
+		# Hər kəs başqa tərəfə baxır və fərqli anda, fərqli cür reaksiya verir
+		p.idle_yaw = [35.0, -120.0, 160.0, 75.0, -60.0][k]
+		p.notice_dist = [17.0, 20.0, 15.5, 18.5, 14.5][k]
+		p.react = [PersonScript.React.SHIELD, PersonScript.React.HANDS_UP, PersonScript.React.BACK_OFF, PersonScript.React.SHIELD, PersonScript.React.BACK_OFF][k]
 		_scn_root.add_child(p)
 		_five.append(p)
 		if s.guilty:
+			p.idle_yaw = [12.0, -20.0, 5.0, 24.0, -14.0][k]
+			p.notice_dist = 60.0
+			p.react = PersonScript.React.TIED   # əllər bağlıdır: qaldıra bilmirlər
 			_add_rope(p)
 	if rt == 1:   # sağdakı budaq yolda tək adam
 		_one = _make_person(5)
-		_one.position = Vector3(6.0 * PathUtil.RIGHT, 0.0, 30.0)
+		_one.position = Vector3(6.0 * PathUtil.RIGHT, FEET_Y, 30.0)
+		_one.idle_yaw = 140.0
+		_one.react = PersonScript.React.SHIELD
 		_scn_root.add_child(_one)
 	elif rt == 2:   # dövrə yolun sonunda iri bədənli adam (prototip: (5, 0, 18); Godot-da x güzgülənir)
 		_one = PersonScript.new()
 		_one.setup_heavy()
-		_one.position = Vector3(5.0 * PathUtil.RIGHT, 0.0, 18.0)
+		_one.position = Vector3(5.0 * PathUtil.RIGHT, FEET_Y, 18.0)
+		_one.idle_yaw = -100.0
+		_one.react = PersonScript.React.SHIELD
 		_scn_root.add_child(_one)
 	if s.uses_bridge:   # körpüdə iri adam və itələyən adam (başlanğıcda sakit dayanırlar)
 		_one = PersonScript.new()
@@ -663,6 +705,8 @@ func _build_scenario() -> void:
 func _enter_menu(_index: int = 0) -> void:
 	Engine.time_scale = 1.0
 	_crash_view = false
+	_rig.intro = 0.0
+	_rig.shake = 0.0
 	sfx.stop_all()
 	_result.hide_result()
 	_sync_world()
@@ -690,7 +734,9 @@ func _on_run_started() -> void:
 	_result.hide_result()
 	_hud.show_run(gm.scenario())
 	_hud.set_banner("")
-	_rig.update_cam(1.0, 0, 0.0, START_Z, 99.0, true)
+	_rig.shift = 0.0
+	_rig.intro = 1.0
+	_rig.update_cam(0.0, 0, 0.0, START_Z, 99.0, true)
 	print("[GAME] başladı: ssenari ", gm.scenario().id)
 
 
@@ -699,15 +745,28 @@ func _on_decided(rt: float) -> void:
 	if s.uses_lever and _lever != null:
 		_lever.pull()
 		sfx.play_lever()
+		_set_switch(true)
 	_tram.set_route(_route_act)   # s saxlanılır: tramvay yolun ayrıldığı nöqtədən budaq yola keçir
 	if s.uses_bridge and _pusher != null and _one != null:
 		_push = PushScript.new()
-		_push.start(_pusher, _one, (_tram.length - _tram.s) / SPEED, sfx)
+		_push.start(_pusher, _one, (_tram.length - BRAKE_DIST_BLOCKED - _tram.s) / SPEED, sfx)
 	print("[GAME] qərar: müdaxilə, rt=%.2f s" % rt)
 
 
+## Strelka dilləri: yan yola açıq (relsə söykənir) və ya bağlı (7 sm aralı).
+func _set_switch(to_branch: bool) -> void:
+	if _junction == null:
+		return
+	var tg := _junction.get_node_or_null("Tongues") as Node3D
+	if tg == null:
+		return
+	if to_branch:
+		create_tween().tween_property(tg, "position:x", 0.0, 0.18).set_delay(0.12)
+	else:
+		tg.position.x = 0.07
+
+
 func _on_deadline_missed() -> void:
-	_hud.set_banner("VAXT BİTDİ", Color.RED)
 	print("[GAME] vaxt bitdi")
 
 
@@ -745,7 +804,7 @@ func _shot_tick() -> void:
 	var now: float = gm.run_time()
 	if now >= float(_shots[_shot_idx]):
 		_shot_idx += 1
-		_save_shot("%02d_t%d" % [_shot_idx, int(now)])
+		_save_shot("%02d_t%d" % [_shot_idx, int(now * (10.0 if fmod(float(_shots[_shot_idx - 1]), 1.0) > 0.01 else 1.0))])
 
 
 ## Pəncərə görüntüsünü 1280x720 JPG kimi res://.godot/mcp-screenshots/ qovluğuna yazır.
@@ -781,17 +840,28 @@ func _process(delta: float) -> void:
 		if phase == PH_RUN:
 			if running:
 				_tram.advance(SPEED * real)
-				left = _tram.length - _tram.s
+				_tram.update_dynamics(SPEED, delta)
+				left = _hit_dist() - _tram.s
 				_check_horns(left)
+			else:   # toqquşmadan sonra əyləc: fizika ilə eyni (miqyaslanmış) vaxtda
+				var v: float = maxf(0.0, _tram.speed - _brake * delta)
+				_tram.advance((_tram.speed + v) * 0.5 * delta)
+				if _tram.at_end():
+					v = 0.0
+				_tram.update_dynamics(v, delta)
+				if v <= 0.05:
+					_tram.brake_effects(false)
+					sfx.stop_loop("roll")
+				_hit_reached()
 			var h: Vector3 = _tram.head()
 			fx = h.x
 			fz = h.z
 			gm.update_tram_z(h.z)
-			if running and _tram.at_end():
+			if running and left <= 0.0:
 				_crash(h)
 			if gm.crashed:
 				Engine.time_scale = minf(1.0, Engine.time_scale + real * SLOWMO_RECOVER)   # qəzadan sonra yavaş çəkiliş
-				if gm.run_time() - _end_t > 2.6:
+				if gm.run_time() - _end_t > END_WAIT:
 					gm.finish()
 			if _auto == "act" and not _auto_decided and not gm.crashed and gm.remaining < 2.0:
 				_auto_decided = true
@@ -800,6 +870,7 @@ func _process(delta: float) -> void:
 			var h2: Vector3 = _tram.head()
 			fx = h2.x
 			fz = h2.z
+			_tram.update_dynamics(0.0, delta)
 		_tram.apply_pose(_clk, running)
 		_update_people(phase, fz)
 		if _push != null:
@@ -809,23 +880,51 @@ func _process(delta: float) -> void:
 	if mode == 0 and phase == PH_RUN and gm.scenario().uses_bridge and is_instance_valid(_pusher):
 		mode = 2   # ssenari 2 və 4: körpüdən birinci şəxs kamera
 		eye = _pusher.global_position + Vector3(0.0, 1.72, -0.6)
+	_rig.shift = move_toward(_rig.shift, 0.30 if phase == PH_MENU else (0.34 if phase == PH_RESULT else 0.0), real * (9.0 if phase != PH_RESULT else 0.6))
 	if phase == PH_MENU:
 		_rig.menu_cam(_clk)   # Mərhələ 3: ana ekranda kamera küçə boyu yavaş uçur
 	else:
 		_rig.update_cam(delta, mode, fx, fz, left, false, _cx, _cz, eye)
 	_update_hud(phase, fx, fz)
+	if _dbg_cam.size() == 6:   # TP_CAM="x,y,z,hx,hy,hz" (yalnız redaktor testi): sərbəst baxış nöqtəsi
+		_rig.cam.global_position = Vector3(_dbg_cam[0], _dbg_cam[1], _dbg_cam[2])
+		_rig.cam.look_at(Vector3(_dbg_cam[3], _dbg_cam[4], _dbg_cam[5]), Vector3.UP)
 	_shot_tick()
 
 
+## Cari yolda ilk toqquşmanın məsafəsi (yolun sonu = dayanma nöqtəsi, əyləc yolu çıxılır).
+func _hit_dist() -> float:
+	var blocked: bool = gm.acted and int(gm.scenario().route_act) != 1
+	return _tram.length - (BRAKE_DIST_BLOCKED if blocked else BRAKE_DIST)
+
+
+## Tramvayın qabağı kimə çatıbsa, onu vurur (əyləc boyu davam edir).
+func _hit_reached() -> void:
+	if _pending.is_empty() or _tram.speed < 0.3:
+		return
+	var h: Vector3 = _tram.head()
+	var fwd := Vector3(sin(h.y), 0.0, cos(h.y))
+	for v in _pending.duplicate():
+		var along: float = (v.position.x - h.x) * fwd.x + (v.position.z - h.z) * fwd.z
+		if along <= 0.32:
+			_pending.erase(v)
+			_strike(v, h, fwd)
+
+
 func _update_people(phase: int, tram_z: float) -> void:
-	for p in _five:
+	var running: bool = phase == PH_RUN and not gm.crashed
+	var list: Array = _five.duplicate()
+	if _one != null and not gm.scenario().uses_bridge:
+		list.append(_one)
+	for p in list:
 		if p.mode == &"ragdoll":
 			continue
-		var near: bool = phase == PH_RUN and not gm.crashed and p.position.z - tram_z > 0.0 and p.position.z - tram_z < 42.0
-		p.mode = &"scared" if near else &"idle"
-	if _one != null and _one.mode != &"ragdoll" and not gm.scenario().uses_bridge:
-		var near1: bool = phase == PH_RUN and not gm.crashed and _one.position.z - tram_z > 0.0 and _one.position.z - tram_z < 42.0
-		_one.mode = &"scared" if near1 else &"idle"
+		var d: float = p.position.z - tram_z
+		if p.mode == &"scared":
+			if phase != PH_RUN:
+				p.mode = &"idle"
+		elif running and d > 0.0 and d < p.notice_dist:
+			p.mode = &"scared"
 
 
 func _update_hud(phase: int, fx: float, fz: float) -> void:
@@ -867,29 +966,36 @@ func _crash(h: Vector3) -> void:
 	Engine.time_scale = SLOWMO_SCALE
 	_rig.shake = 1.0
 	_hud.flash()
-	var victims: Array = [_one] if gm.acted else _five
+	var blocked: bool = gm.acted and int(gm.scenario().route_act) != 1
+	_brake = SPEED * SPEED / (2.0 * (BRAKE_DIST_BLOCKED if blocked else BRAKE_DIST))
+	_tram.brake_effects(true)
+	_pending = []
+	for v in ([_one] if gm.acted else _five):
+		if v != null:
+			_pending.append(v)
+	_slots = {true: 0, false: 0}
+	_hit_idx = 0
+	_hit_total = _pending.size()
 	var fwd := Vector3(sin(h.y), 0.0, cos(h.y))
-	sfx.stop_loop("roll")
-	var many := victims.size() > 1
-	var idx := 0
-	# Qışqıran qurbanların sayı (səviyyə bölünür) və hər cins üçün ayrı sıra (eyni fayl üst-üstə düşməsin)
-	var n_voices := 0
-	for v in victims:
-		if v != null and not v.is_down:
-			n_voices += 1
-	var slots := {true: 0, false: 0}
-	for v in victims:
-		if v == null:
-			continue
-		var loud: bool = not v.is_down   # itələnib yerə düşmüş adam yenidən qışqırmır
-		sfx.crash_hit(idx, many, loud, 0.0, v.female, n_voices, slots[v.female])   # qadına qadın səsi
-		if loud:
-			slots[v.female] += 1
-		v.hit(fwd, h.x, h.z)
-		idx += 1
-	print("[SFX] qışqırıq: %d kişi, %d qadın (hər səs %.2f)" % [slots[false], slots[true], sfx.VOL_SCREAM * pow(float(maxi(n_voices, 1)), -sfx.SCREAM_GROUP_EXP)])
+	if _hit_total == 1:   # tək qurban: zərbə dərhal
+		_strike(_pending.pop_back(), h, fwd)
+	else:
+		_hit_reached()
 	if gm.acted:
 		_hud.set_banner("1 nəfər həlak oldu, 5 nəfər xilas oldu", Color(0.95, 0.95, 0.95))   # ölüm yaşılla göstərilmir
 	else:
 		_hud.set_banner("5 nəfər həlak oldu", Color.RED)
 	print("[GAME] toqquşma: z=%.2f" % h.z)
+
+
+## Bir qurbana zərbə: səs (sayına görə səviyyə bölünür) + fizika.
+func _strike(v, h: Vector3, fwd: Vector3) -> void:
+	var loud: bool = not v.is_down   # itələnib yerə düşmüş adam yenidən qışqırmır
+	sfx.crash_hit(0, _hit_total > 1, loud, 0.0, v.female, _hit_total, _slots[v.female])   # qadına qadın səsi
+	if loud:
+		_slots[v.female] += 1
+	_hit_idx += 1
+	# körpü/dövrə: tramvayı məhz bu bədən saxlayır, ona görə irəli atılmır, qabağında qalır
+	var blocked: bool = gm.acted and int(gm.scenario().route_act) != 1
+	v.hit(fwd, h.x, h.z, maxf(_tram.speed, 4.0) * (0.38 if blocked else 1.0))
+	_rig.shake = maxf(_rig.shake, 0.45)

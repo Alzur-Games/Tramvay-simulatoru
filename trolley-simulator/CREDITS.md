@@ -7,6 +7,8 @@
 ## Şrift
 - `assets/fonts/font.ttf` (DejaVu Sans, Azərbaycan hərfləri üçün; DejaVu / Bitstream Vera lisenziyası).
 
+- `assets/fonts/overpass.ttf` (Overpass, müəlliflər Delve Withrington, Dave Bailey, Thomas Jockin; SIL Open Font License 1.1).
+
 ## 3D asset-lər və teksturalar
 - Layihənin öz modelləri (tramvay, insanlar, ağaclar) və onların teksturları: CC BY-SA 4.0. Kənar modellər aşağıda öz lisenziyaları ilə.
 - Svetofor (`assets/models/signal_real.glb`): svetofor modeli, müəllif Badboy17Aiden, Sketchfab (UID `19a176596eb94d5e832cd12083a1cd4c`), lisenziya CC-BY (Creative Commons Attribution). Dəyişikliklər: linzalar 3 ayrı materiala bölünüb, gövdədən emissive çıxarılıb, tək mesh kimi birləşdirilib, origin dirək dibinə köçürülüb.

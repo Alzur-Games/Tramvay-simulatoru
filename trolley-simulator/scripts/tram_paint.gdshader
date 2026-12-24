@@ -1,4 +1,5 @@
 shader_type spatial;
+render_mode cull_disabled;   // GLB-də ön şüşənin aşağı hissəsinin üzü içəri baxır: tək üzlü çəkiləndə tramvayın qabağında dəlik qalırdı
 // Tramvay gövdəsi və damı (v1.2.0): laklı boya, panel birləşmələri, toz/his, suyun axdığı zolaqlar. GLB-də UV yoxdur: model koordinatı.
 uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
 uniform vec3 color : source_color = vec3(0.9, 0.55, 0.0);
@@ -8,6 +9,7 @@ uniform float coat = 0.0;
 uniform float dirt = 0.4;
 uniform bool roof = false;
 uniform float seam = 1.45;
+uniform vec2 band = vec2(-1.0, -1.0);   // yanlarda qara şüşə zolağı (y aralığı): pəncərələr bütöv lent kimi görünür
 
 varying vec3 lp;
 varying vec3 ln;
@@ -37,11 +39,25 @@ void fragment() {
 	} else {
 		d = (1.0 - smoothstep(0.35, 1.5, lp.y + (n1 - 0.5) * 0.7)) * 0.9 + smoothstep(0.7, 1.0, st) * 0.25;
 	}
+	float bl = 0.0;
+	if (!roof && band.y > 0.0) {
+		float fy = fwidth(lp.y);
+		bl = smoothstep(band.x - fy, band.x + fy, lp.y) * (1.0 - smoothstep(band.y - fy, band.y + fy, lp.y)) * step(0.75, abs(ln.x));
+		// zolağın altında nazik ağ xətt, gövdə panellərinin birləşmələri
+		float wl = (1.0 - smoothstep(0.018, 0.018 + fy, abs(lp.y - band.x + 0.075))) * step(0.75, abs(ln.x));
+		float sm = abs(fract(lp.z / 1.62) - 0.5) * 1.62;
+		float pg = (1.0 - smoothstep(0.004, 0.004 + max(fw, 0.006), sm)) * step(0.75, abs(ln.x)) * (1.0 - bl);
+		c = mix(c, vec3(0.86, 0.85, 0.80), wl);
+		c *= 1.0 - 0.45 * pg;
+		c = mix(c, vec3(0.012, 0.014, 0.017), bl);
+		r = mix(r, 0.07, bl);
+		d *= 1.0 - 0.8 * bl;
+	}
 	d = clamp(d * dirt, 0.0, 1.0);
 	ALBEDO = mix(c, mix(c * 0.35, vec3(0.13, 0.115, 0.095), 0.5), d) * mix(0.96, 1.03, n2);
 	ROUGHNESS = clamp(mix(r, 0.9, d) + (n2 - 0.5) * 0.08, 0.05, 1.0);
 	METALLIC = metal * (1.0 - d);
 	SPECULAR = 0.5;
-	CLEARCOAT = coat * (1.0 - d);
+	CLEARCOAT = coat * (1.0 - d) * (1.0 - bl);
 	CLEARCOAT_ROUGHNESS = 0.06;
 }

@@ -22,24 +22,24 @@
 
 | Versiya | Sistem | Fayl | Quraşdırma |
 |---|---|---|---|
-| Standart | Windows 10/11 | `TramvayProblemi-v1.2.0-windows-setup.exe` | İşə sal və addımları izlə. Start menyusunda və iş masasında qısayol yaranır; "Proqramlar" siyahısından silinir. |
-| Standart | Ubuntu / Mint / Debian | `tramvay-problemi_1.2.0_amd64.deb` | İki klik, və ya terminal (aşağıda) |
-| Standart | Arch / CachyOS / Manjaro | `tramvay-problemi-1.2.0-1-x86_64.pkg.tar.zst` | Terminal (aşağıda) |
-| Standart | Digər Linux | `TramvayProblemi-v1.2.0-linux-x86_64.tar.gz` | Aç və `./install.sh` (root lazım deyil). Silmək: `~/.local/share/tramvay-problemi/uninstall.sh --uninstall` |
-| Yüngül | Windows 10/11 | `TramvayProblemi-v1.2.0-windows-yungul-setup.exe` | Standart kimi |
-| Yüngül | Linux | `TramvayProblemi-v1.2.0-linux-x86_64-yungul.tar.gz` | Aç və `./install.sh` |
-| — | Windows (portativ) | `TramvayProblemi-v1.2.0-windows-x86_64.zip`, `…-yungul.zip` | Quraşdırmadan: aç və `TramvayProblemi.exe`-ni işə sal. |
+| Standart | Windows 10/11 | `TramvayProblemi-v1.3.0-windows-setup.exe` | İşə sal və addımları izlə. Start menyusunda və iş masasında qısayol yaranır; "Proqramlar" siyahısından silinir. |
+| Standart | Ubuntu / Mint / Debian | `tramvay-problemi_1.3.0_amd64.deb` | İki klik, və ya terminal (aşağıda) |
+| Standart | Arch / CachyOS / Manjaro | `tramvay-problemi-1.3.0-1-x86_64.pkg.tar.zst` | Terminal (aşağıda) |
+| Standart | Digər Linux | `TramvayProblemi-v1.3.0-linux-x86_64.tar.gz` | Aç və `./install.sh` (root lazım deyil). Silmək: `~/.local/share/tramvay-problemi/uninstall.sh --uninstall` |
+| Yüngül | Windows 10/11 | `TramvayProblemi-v1.3.0-windows-yungul-setup.exe` | Standart kimi |
+| Yüngül | Linux | `TramvayProblemi-v1.3.0-linux-x86_64-yungul.tar.gz` | Aç və `./install.sh` |
+| — | Windows (portativ) | `TramvayProblemi-v1.3.0-windows-x86_64.zip`, `…-yungul.zip` | Quraşdırmadan: aç və `TramvayProblemi.exe`-ni işə sal. |
 
 **Arch / CachyOS / Manjaro:**
 ```bash
-curl -LO https://github.com/Alzur-Games/Tramvay-simulatoru/releases/latest/download/tramvay-problemi-1.2.0-1-x86_64.pkg.tar.zst
-sudo pacman -U tramvay-problemi-1.2.0-1-x86_64.pkg.tar.zst
+curl -LO https://github.com/Alzur-Games/Tramvay-simulatoru/releases/latest/download/tramvay-problemi-1.3.0-1-x86_64.pkg.tar.zst
+sudo pacman -U tramvay-problemi-1.3.0-1-x86_64.pkg.tar.zst
 ```
 
 **Ubuntu / Mint / Debian:**
 ```bash
-wget https://github.com/Alzur-Games/Tramvay-simulatoru/releases/latest/download/tramvay-problemi_1.2.0_amd64.deb
-sudo apt install ./tramvay-problemi_1.2.0_amd64.deb
+wget https://github.com/Alzur-Games/Tramvay-simulatoru/releases/latest/download/tramvay-problemi_1.3.0_amd64.deb
+sudo apt install ./tramvay-problemi_1.3.0_amd64.deb
 ```
 
 Sistem tələbləri: 64-bit Windows 10+ və ya Linux. Standart: Vulkan və ya DirectX 12 dəstəkli videokart. Yüngül: OpenGL 3.3 dəstəkli istənilən videokart. Oyun ekrana sığan pəncərədə açılır (`F11` — tam ekran); `F2` ayarları, `F3` diaqnostika panelini (FPS, videokart) açır.
