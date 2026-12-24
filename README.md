@@ -6,16 +6,16 @@
 [![Godot 4](https://img.shields.io/badge/Godot-4-478cbf?logo=godotengine&logoColor=white)](https://godotengine.org)
 ![Windows | Linux](https://img.shields.io/badge/platforma-Windows%20%7C%20Linux-555)
 
-**Sayt:** [alzur-games.github.io/Tramvay-simulatoru](https://alzur-games.github.io/Tramvay-simulatoru/) · **English:** [Trolley Problem Simulator](https://alzur-games.github.io/Tramvay-simulatoru/en/) · **Endir:** [Releases](https://github.com/Alzur-Games/Tramvay-simulatoru/releases/latest)
+**Sayt:** [alzur-games.github.io/Tramvay-simulatoru](https://alzur-games.github.io/Tramvay-simulatoru/) · **English:** [Trolley Problem Simulator](https://alzur-games.github.io/Tramvay-simulatoru/en/) · **Endir:** [Releases](https://github.com/Alzur-Games/Tramvay-simulatoru/releases/latest) · [itch.io](https://alzur-games.itch.io/trolley-problem-simulator)
 
 **Tramvay simulatoru** — klassik "tramvay problemi" əxlaqi dilemmasının pulsuz 3D simulyatoru (tramvay problemi oyunu). Oyunçu idarəsiz tramvayın qarşısında qərar verir: müdaxilə etsin, yoxsa etməsin. Hər qərardan sonra iki süni intellekt "hakimi" — Utilitar və Deontoloji — öz mühakiməsini bildirir. Windows və Linux üçün pulsuzdur, mənbə kodu açıqdır.
 
-> **English:** *Tramvay Problemi* is a free, open-source **3D trolley problem simulator** game for Windows and Linux, made with Godot 4 and Blender. A runaway trolley is heading towards five people — will you pull the lever? Four classic scenarios (Lever, Footbridge, Loop, Guilty man), three times of day, and two AI judges (Utilitarian and Deontological) who evaluate your decision. In-game language: Azerbaijani. → [English page](https://alzur-games.github.io/Tramvay-simulatoru/en/)
+> **English:** *Tramvay Problemi* is a free, open-source **3D trolley problem simulator** game for Windows and Linux, made with Godot 4 and Blender. A runaway trolley is heading towards five people — will you pull the lever? Four classic scenarios (Lever, Footbridge, Loop, Guilty man), three times of day, and two AI judges (Utilitarian and Deontological) who evaluate your decision. In-game language: Azerbaijani. → [English page](https://alzur-games.github.io/Tramvay-simulatoru/en/) · [itch.io](https://alzur-games.itch.io/trolley-problem-simulator)
 
 ![Ana ekran — gün batımı](docs/screenshots/01-menyu-gun-batimi.jpg)
 
 ## Endir və oyna
-[Releases](https://github.com/Alzur-Games/Tramvay-simulatoru/releases/latest) səhifəsindən öz sisteminə uyğun faylı endir. İki versiya var:
+[Releases](https://github.com/Alzur-Games/Tramvay-simulatoru/releases/latest) səhifəsindən öz sisteminə uyğun faylı endir (GitHub yavaş yükləyirsə: [itch.io](https://alzur-games.itch.io/trolley-problem-simulator) — itch tətbiqi ilə avtomatik yeniləmə). İki versiya var:
 
 - **Standart** — ayrıca (xarici) NVIDIA / AMD videokartı olan kompüterlər üçün, bütün effektlərlə.
 - **Yüngül** — yalnız prosessora daxili videokart (Intel UHD / Iris, AMD Radeon Graphics) olan və ya zəif kompüterlər üçün: sadələşdirilmiş qrafika (OpenGL), rəvan işləyir.

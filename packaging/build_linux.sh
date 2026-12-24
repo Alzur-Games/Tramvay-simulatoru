@@ -114,5 +114,9 @@ if [ -f "$B/windows-lite/TramvayProblemi.exe" ]; then
   ( cd "$W/zipl" && bsdtar --format zip -cf "$OUT/$ZL.zip" "$ZL" )
   echo "lite zip ok"
 fi
+
+# --- itch.io üçün (.itch.toml: itch tətbiqi hansı faylı işə salacağını bilsin) ---
+for d in "$W"/tgz/* "$W"/tgzl/*; do [ -d "$d" ] && printf '[[actions]]\nname = "play"\npath = "TramvayProblemi.x86_64"\n' > "$d/.itch.toml"; done
+for d in "$W"/zip/* "$W"/zipl/*; do [ -d "$d" ] && printf '[[actions]]\nname = "play"\npath = "TramvayProblemi.exe"\n' > "$d/.itch.toml"; done
 ls -la "$OUT"
 echo DONE
