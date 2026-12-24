@@ -1,10 +1,16 @@
-# Tramvay Problemi — Tramvay Simulatoru (Trolley Problem Simulator)
+# Tramvay Simulatoru — Tramvay Problemi (Trolley Problem Simulator)
 
-**Sayt:** https://alzur-games.github.io/Tramvay-simulatoru/ · **Endir:** [Releases](https://github.com/Alzur-Games/Tramvay-simulatoru/releases/latest)
+[![Son versiya](https://img.shields.io/github/v/release/Alzur-Games/Tramvay-simulatoru?label=versiya&color=f5c800)](https://github.com/Alzur-Games/Tramvay-simulatoru/releases/latest)
+[![Endirmələr](https://img.shields.io/github/downloads/Alzur-Games/Tramvay-simulatoru/total?label=endirm%C9%99l%C9%99r&color=1b1d20)](https://github.com/Alzur-Games/Tramvay-simulatoru/releases)
+[![Lisenziya: GPL-3.0](https://img.shields.io/badge/lisenziya-GPL--3.0-blue)](LICENSE)
+[![Godot 4](https://img.shields.io/badge/Godot-4-478cbf?logo=godotengine&logoColor=white)](https://godotengine.org)
+![Windows | Linux](https://img.shields.io/badge/platforma-Windows%20%7C%20Linux-555)
 
-Klassik "tramvay problemi" əxlaqi dilemmasının pulsuz 3D simulyatoru (tramvay simulatoru). Oyunçu idarəsiz tramvayın qarşısında qərar verir: müdaxilə etsin, yoxsa etməsin. Hər qərardan sonra iki süni intellekt "hakimi" — Utilitar və Deontoloji — öz mühakiməsini bildirir.
+**Sayt:** [alzur-games.github.io/Tramvay-simulatoru](https://alzur-games.github.io/Tramvay-simulatoru/) · **English:** [Trolley Problem Simulator](https://alzur-games.github.io/Tramvay-simulatoru/en/) · **Endir:** [Releases](https://github.com/Alzur-Games/Tramvay-simulatoru/releases/latest)
 
-*A 3D simulator of the classic trolley-problem moral dilemma, made with Godot 4 and Blender. UI language: Azerbaijani.*
+**Tramvay simulatoru** — klassik "tramvay problemi" əxlaqi dilemmasının pulsuz 3D simulyatoru (tramvay problemi oyunu). Oyunçu idarəsiz tramvayın qarşısında qərar verir: müdaxilə etsin, yoxsa etməsin. Hər qərardan sonra iki süni intellekt "hakimi" — Utilitar və Deontoloji — öz mühakiməsini bildirir. Windows və Linux üçün pulsuzdur, mənbə kodu açıqdır.
+
+> **English:** *Tramvay Problemi* is a free, open-source **3D trolley problem simulator** game for Windows and Linux, made with Godot 4 and Blender. A runaway trolley is heading towards five people — will you pull the lever? Four classic scenarios (Lever, Footbridge, Loop, Guilty man), three times of day, and two AI judges (Utilitarian and Deontological) who evaluate your decision. In-game language: Azerbaijani. → [English page](https://alzur-games.github.io/Tramvay-simulatoru/en/)
 
 ![Ana ekran — gün batımı](docs/screenshots/01-menyu-gun-batimi.jpg)
 

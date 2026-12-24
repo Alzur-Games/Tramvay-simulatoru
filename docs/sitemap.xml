@@ -1,4 +1,33 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://alzur-games.github.io/Tramvay-simulatoru/</loc><lastmod>2026-12-17</lastmod></url>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url>
+    <loc>https://alzur-games.github.io/Tramvay-simulatoru/</loc>
+    <lastmod>2026-12-24</lastmod>
+    <xhtml:link rel="alternate" hreflang="az" href="https://alzur-games.github.io/Tramvay-simulatoru/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://alzur-games.github.io/Tramvay-simulatoru/en/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://alzur-games.github.io/Tramvay-simulatoru/"/>
+    <image:image><image:loc>https://alzur-games.github.io/Tramvay-simulatoru/screenshots/10-qol-gunduz.jpg</image:loc></image:image>
+    <image:image><image:loc>https://alzur-games.github.io/Tramvay-simulatoru/screenshots/11-qol-gun-batimi.jpg</image:loc></image:image>
+    <image:image><image:loc>https://alzur-games.github.io/Tramvay-simulatoru/screenshots/12-qol-gece.jpg</image:loc></image:image>
+    <image:image><image:loc>https://alzur-games.github.io/Tramvay-simulatoru/screenshots/20-korpu-gun-batimi.jpg</image:loc></image:image>
+    <image:image><image:loc>https://alzur-games.github.io/Tramvay-simulatoru/screenshots/31-dovre-gece.jpg</image:loc></image:image>
+    <image:image><image:loc>https://alzur-games.github.io/Tramvay-simulatoru/screenshots/40-gunahkar-gece.jpg</image:loc></image:image>
+    <image:image><image:loc>https://alzur-games.github.io/Tramvay-simulatoru/screenshots/30-dovre-netice-gunduz.jpg</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://alzur-games.github.io/Tramvay-simulatoru/en/</loc>
+    <lastmod>2026-12-24</lastmod>
+    <xhtml:link rel="alternate" hreflang="az" href="https://alzur-games.github.io/Tramvay-simulatoru/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://alzur-games.github.io/Tramvay-simulatoru/en/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://alzur-games.github.io/Tramvay-simulatoru/"/>
+    <image:image><image:loc>https://alzur-games.github.io/Tramvay-simulatoru/screenshots/10-qol-gunduz.jpg</image:loc></image:image>
+    <image:image><image:loc>https://alzur-games.github.io/Tramvay-simulatoru/screenshots/11-qol-gun-batimi.jpg</image:loc></image:image>
+    <image:image><image:loc>https://alzur-games.github.io/Tramvay-simulatoru/screenshots/12-qol-gece.jpg</image:loc></image:image>
+    <image:image><image:loc>https://alzur-games.github.io/Tramvay-simulatoru/screenshots/20-korpu-gun-batimi.jpg</image:loc></image:image>
+    <image:image><image:loc>https://alzur-games.github.io/Tramvay-simulatoru/screenshots/31-dovre-gece.jpg</image:loc></image:image>
+    <image:image><image:loc>https://alzur-games.github.io/Tramvay-simulatoru/screenshots/40-gunahkar-gece.jpg</image:loc></image:image>
+    <image:image><image:loc>https://alzur-games.github.io/Tramvay-simulatoru/screenshots/30-dovre-netice-gunduz.jpg</image:loc></image:image>
+  </url>
 </urlset>
