@@ -478,6 +478,11 @@ func _paint_building(bld: Node3D) -> void:
 				kind = 2
 			elif nm.begins_with("bld_roof"):
 				kind = 3
+			elif nm.begins_with("bld_iron"):   # balkon barmaqlığı: uzaqda titrəməsin (thin.gdshader)
+				var ik := ["iron", _paint_idx]
+				if not _paint_mats.has(ik):
+					_paint_mats[ik] = Gfx.mat("thin", {"color": base.albedo_color, "back": col.darkened(0.25), "rough": 0.5, "width": 0.02})
+				mi.set_surface_override_material(i, _paint_mats[ik])
 			if kind < 0:
 				continue
 			var key := [kind, hw, _paint_idx if kind < 2 else 0]

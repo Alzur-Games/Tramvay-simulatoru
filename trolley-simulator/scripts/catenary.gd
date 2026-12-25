@@ -12,18 +12,15 @@ const POLE_STEP := 30.0
 const BRIDGE_Z := 16.0        # city.gd BRIDGE_Z: körpü dayaqlarının yanına dirək qoyulmur
 const BRIDGE_CLEAR := 7.0
 
-static var _mat_wire: StandardMaterial3D = null
+const Gfx := preload("res://scripts/gfx.gd")
+static var _mat_wire: ShaderMaterial = null
 static var _mat_pole: StandardMaterial3D = null
 
 
 static func _mats() -> void:
 	if _mat_wire != null:
 		return
-	_mat_wire = StandardMaterial3D.new()
-	_mat_wire.albedo_color = Color("#2b2b2d")
-	_mat_wire.metallic = 0.6
-	_mat_wire.roughness = 0.45
-	_mat_wire.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_mat_wire = Gfx.mat("wire", {})
 	_mat_pole = StandardMaterial3D.new()
 	_mat_pole.albedo_color = Color("#3d4247")
 	_mat_pole.metallic = 0.5
@@ -42,8 +39,11 @@ static func _wire(st: SurfaceTool, pts: PackedVector3Array, w: float) -> void:
 		side = side.normalized() * w * 0.5
 		var up := side.cross(d).normalized() * w * 0.5
 		for off in [side, up]:
-			st.add_vertex(a - off); st.add_vertex(a + off); st.add_vertex(b + off)
-			st.add_vertex(a - off); st.add_vertex(b + off); st.add_vertex(b - off)
+			var n: Vector3 = off.normalized()
+			st.set_uv2(Vector2(w, 0.0))
+			for q in [[a, -1.0], [a, 1.0], [b, 1.0], [a, -1.0], [b, 1.0], [b, -1.0]]:
+				st.set_normal(n * float(q[1]))
+				st.add_vertex(q[0] + off * float(q[1]))
 
 
 static func _x_at(line: PackedVector2Array, z: float) -> float:

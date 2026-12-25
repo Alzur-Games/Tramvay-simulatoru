@@ -31,6 +31,11 @@ float hash13(vec3 p) {
 	return fract((p.x + p.y) * p.z);
 }
 
+// Zolağın pikseldəki payı (qutu süzgəci): zolaq pikseldən nazik olanda da orta parlaqlıq sabit qalır, titrəmir.
+float bar(float d, float hw, float fw) {
+	return clamp((min(d + fw * 0.5, hw) - max(d - fw * 0.5, -hw)) / max(fw, 0.0001), 0.0, 1.0);
+}
+
 void fragment() {
 	bool roof = lp.y > roof_y;
 	float fl = roof ? 9.0 : floor(lp.y / floor_h);
@@ -49,19 +54,19 @@ void fragment() {
 	}
 	vec3 id = vec3(ci, fl, 0.0) + seed;
 	vec2 q = lp.xy - c0;                         // şüşədə metr
-	float fw = max(length(dFdx(lp.xy)), length(dFdy(lp.xy)));
+	float fx = max(length(vec2(dFdx(lp.x), dFdy(lp.x))), 0.0005);   // pikselin eni və hündürlüyü (fasad yandan görünəndə çox fərqlənir)
+	float fyy = max(length(vec2(dFdx(lp.y), dFdy(lp.y))), 0.0005);
+	float fw = max(fx, fyy);
 
 	// ---- çərçivə ----
 	float bw = ground ? 0.07 : 0.055;
 	vec2 e = hs - abs(q);
-	float fr = min(e.x, e.y) - bw;
-	fr = min(fr, abs(q.x) - 0.028);                                        // orta dirək
 	float ty = ground ? hs.y * 0.50 : hs.y * 0.42;
-	fr = min(fr, abs(q.y - ty) - 0.026);                                   // üst köndələn
+	float glass_in = bar(q.x, hs.x - bw, fx) * bar(q.y, hs.y - bw, fyy);
+	float frame = 1.0 - glass_in * (1.0 - bar(q.x, 0.028, fx)) * (1.0 - bar(q.y - ty, 0.026, fyy));   // kənar, orta dirək, üst köndələn
 	if (ground) {
-		fr = min(fr, q.y < -hs.y * 0.62 ? -0.01 : 1.0);                    // vitrinin alt paneli
+		frame = max(frame, smoothstep(-fyy * 0.5, fyy * 0.5, -hs.y * 0.62 - q.y));                   // vitrinin alt paneli
 	}
-	float frame = 1.0 - smoothstep(-fw * 0.5, fw * 0.5, fr);
 	if (ln.z < 0.7) {
 		frame = 1.0;
 	}
@@ -133,6 +138,10 @@ void fragment() {
 	}
 	vec3 curtain = cc * (vec3(day * 1.5) + lit * lc * lit_energy * 0.55);
 	vec3 inside = mix(room, curtain, cov * 0.94);
+	// uzaqda otağın içindəki xırda siluetlər titrəməsin: pəncərənin orta rənginə keçir
+	vec3 lit_avg = lit * lc * lit_energy * mix(0.6, 1.15, h2);
+	vec3 avg_in = mix(wallc * 0.62 * (vec3(day * 0.45) + lit_avg * 0.55), cc * (vec3(day * 1.5) + lit_avg * 0.5), (ground && !roof) ? 0.0 : (ck < 0.80 ? 0.5 : 0.0));
+	inside = mix(inside, avg_in, smoothstep(0.05, 0.16, fw));
 
 	// ---- şüşə ----
 	vec2 tilt = (vec2(hash13(id + 11.0), hash13(id + 17.0)) - 0.5) * 0.035
@@ -142,7 +151,7 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(nl, 0.0)).xyz);
 	float fres = 0.05 + 0.95 * pow(1.0 - clamp(dot(-rd, vec3(0.0, 0.0, 1.0)), 0.0, 1.0), 5.0);
 	// çərçivə dərinliyi: şüşənin kənarında kölgə
-	float edge = mix(0.55, 1.0, smoothstep(0.0, 0.16, min(e.x, e.y) - bw)) * mix(0.75, 1.0, smoothstep(0.0, 0.25, e.y - bw + step(q.y, 0.0)));
+	float edge = mix(0.55, 1.0, smoothstep(0.0, 0.16 + fw, min(e.x, e.y) - bw)) * mix(0.75, 1.0, smoothstep(0.0, 0.25, e.y - bw + step(q.y, 0.0)));
 	ALBEDO = mix(vec3(0.012, 0.015, 0.018), fcol, frame);
 	EMISSION = inside * edge * (1.0 - fres) * (1.0 - frame);
 	ROUGHNESS = mix(reflect_rough, 0.55, frame);

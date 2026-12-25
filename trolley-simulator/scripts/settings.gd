@@ -105,6 +105,7 @@ func _toggle_diag() -> void:
 
 
 func _process(delta: float) -> void:
+	_pace()
 	if _diag_layer == null or not _diag_layer.visible:
 		return
 	_diag_frames += 1
@@ -170,6 +171,7 @@ func _apply_render_scale() -> void:
 	var h := float(maxi(vp.size.y, 1))
 	var s := clampf(float(RENDER_HEIGHT[int(quality)]) / h, 0.25, 1.0)
 	vp.scaling_3d_scale = s
+	_pace_reset()
 	Gfx.apply_viewport(vp, is_high(), is_compat())
 	# Uyğunluq (OpenGL) rejimində FSR yoxdur — orada həmişə bilinear
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if (s < 0.999 and not is_compat()) else Viewport.SCALING_3D_MODE_BILINEAR
@@ -233,3 +235,51 @@ func load_settings() -> void:
 	graphic_content = bool(cfg.get_value("game", "graphic_content", graphic_content))
 	master_volume = float(cfg.get_value("game", "master_volume", master_volume))
 	AudioServer.set_bus_volume_db(0, linear_to_db(master_volume))
+
+
+# --- Kadr ritmi (v1.3.1) ---
+# 100+ Hz ekranda oyun hər yenilənməyə kadr çatdıra bilməyəndə (məs. 120 Hz-də ~85 FPS) kadrlar gah 1, gah 2 yenilənmə göstərilir
+# və hərəkət titrək görünür. Belə halda FPS ekran tezliyinin bölünəninə (120 Hz → 60) endirilir: hər kadr eyni müddət qalır.
+# Meyar orta FPS-dir (1.5 s-lik pəncərələr, ardıcıl 3 dəfə); 45 kadr/s-dən aşağı bölünən seçilmir. Keyfiyyət və ya pəncərə ölçüsü
+# dəyişəndə yenidən ölçülür.
+const PACE_WINDOW := 1.5
+var _pace_div := 1
+var _pace_last := 0
+var _pace_t := 0.0
+var _pace_n := 0
+var _pace_bad := 0
+
+
+func _pace_reset() -> void:
+	_pace_div = 1
+	_pace_last = 0
+	_pace_t = -3.0   # açılışda shader yığılması və yüklənmə ölçmədən kənardır
+	_pace_n = 0
+	_pace_bad = 0
+	Engine.max_fps = 0
+
+
+func _pace() -> void:
+	var now := Time.get_ticks_usec()
+	var d := float(now - _pace_last) / 1000000.0
+	var first := _pace_last == 0
+	_pace_last = now
+	if first or d > 0.1:   # yüklənmə fasiləsi, pəncərə arxa planda: sayılmır
+		return
+	_pace_t += d
+	if _pace_t <= 0.0:
+		return
+	_pace_n += 1
+	if _pace_t < PACE_WINDOW:
+		return
+	var fps := float(_pace_n) / _pace_t
+	_pace_t = 0.0
+	_pace_n = 0
+	var hz := DisplayServer.screen_get_refresh_rate(get_window().current_screen)
+	if hz < 100.0 or Engine.get_write_movie_path() != "" or DisplayServer.window_get_vsync_mode() == DisplayServer.VSYNC_DISABLED:
+		return
+	_pace_bad = _pace_bad + 1 if fps < hz / float(_pace_div) * 0.92 else 0
+	if _pace_bad >= 3 and hz / float(_pace_div + 1) >= 45.0:
+		_pace_bad = 0
+		_pace_div += 1
+		Engine.max_fps = roundi(hz / float(_pace_div))

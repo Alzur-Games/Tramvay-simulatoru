@@ -15,10 +15,24 @@ static func tex(n: String) -> Texture2D:
 
 static func mat(shader: String, params: Dictionary) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = load("res://scripts/" + shader + ".gdshader") as Shader
+	m.shader = _leaf_compat() if (shader == "leaf" and GameSettings.is_compat()) else load("res://scripts/" + shader + ".gdshader") as Shader
 	for k in params:
 		m.set_shader_parameter(k, params[k])
 	return m
+
+
+## OpenGL-də alpha_to_coverage işləmir: yarpaq kənarı pilləli qalır və kamera hərəkət edəndə titrəyir.
+## Ona görə Yüngül versiyada kənar 1 pikselə qədər alfa ilə qarışdırılır (bütöv hissə əvvəlcədən dərinliyə yazılır).
+static var _leaf_c: Shader = null
+static func _leaf_compat() -> Shader:
+	if _leaf_c == null:
+		var c: String = (load("res://scripts/leaf.gdshader") as Shader).code
+		c = c.replace("cull_disabled, alpha_to_coverage", "cull_disabled, depth_prepass_alpha")
+		var i := c.find("	ALPHA = t.a;")
+		c = c.substr(0, i) + "	ALPHA = clamp((t.a - cutoff) / max(fwidth(t.a), 0.02) + 0.5, 0.0, 1.0);\n}\n"
+		_leaf_c = Shader.new()
+		_leaf_c.code = c
+	return _leaf_c
 
 
 ## kind: "road" yol daşı, "sidewalk" səki plitəsi, "curb" bordyur, "gravel" ballast
@@ -44,10 +58,13 @@ static func street(kind: String, mood: int) -> ShaderMaterial:
 	return mat("street", p)
 
 
-## Kənar hamarlaşdırma və kölgə keyfiyyəti. Standart: MSAA 2x (HIGH-da üstəgəl SMAA); Yüngül (OpenGL): HIGH MSAA 4x, LOW 2x.
-## Ölçmə (RTX 3050, 1080p HIGH): MSAA 4x + ən yumşaq kölgə 56 FPS, bu ayarlarla ~84 FPS, fərq demək olar görünmür.
+## Kənar hamarlaşdırma və kölgə keyfiyyəti.
+## v1.3.1: Standart versiyada TAA (kadrları zamanla birləşdirir): pikseldən nazik məhəccər, çərçivə, yarpaq kamera hərəkətində
+## titrəmir. MSAA 2x titrəməni azaltmırdı (1.88 → TAA ilə 1.19), FPS isə eynidir. OpenGL-də TAA yoxdur, orada MSAA 4x.
 static func apply_viewport(vp: Viewport, high: bool, compat: bool) -> void:
-	vp.msaa_3d = Viewport.MSAA_4X if (high and compat) else Viewport.MSAA_2X
+	vp.use_taa = not compat
+	vp.msaa_3d = Viewport.MSAA_4X if compat else Viewport.MSAA_DISABLED
+	# HIGH-da SMAA: başqa əşyanın arxasından yeni açılan kənarlar (TAA-nın hələ tarixçəsi yoxdur) pilləli qalmasın
 	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA if (high and not compat) else Viewport.SCREEN_SPACE_AA_DISABLED
 	vp.use_debanding = true
 	vp.anisotropic_filtering_level = Viewport.ANISOTROPY_16X if high else Viewport.ANISOTROPY_8X

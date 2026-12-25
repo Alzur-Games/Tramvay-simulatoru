@@ -53,6 +53,8 @@ void fragment() {
 	float ao = 1.0;
 	float fw = max(length(dFdx(p)), length(dFdy(p)));
 
+	nn *= 1.0 - 0.85 * smoothstep(0.015, 0.09, fw);   // uzaqda relyef pikseldən xırdadır: titrəmə əvəzinə yastı
+
 	if (kind == 3) {                                   // dam: boz-mavi şifer
 		float l = dot(t, vec3(0.33)) / 0.255;
 		c = color * mix(1.0, l, 0.85) * mix(0.75, 1.2, big);

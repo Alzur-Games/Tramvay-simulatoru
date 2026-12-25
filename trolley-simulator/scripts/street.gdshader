@@ -62,13 +62,15 @@ void fragment() {
 	ALBEDO = a;
 
 	vec3 nt = h.rgb * 2.0 - 1.0;
-	nt.xy *= normal_k * (1.0 - 0.92 * pm);
+	float fw = max(length(dFdx(w)), length(dFdy(w)));
+	float far_f = smoothstep(0.03, 0.20, fw);                 // uzaqda relyef pikseldən xırdadır
+	nt.xy *= normal_k * (1.0 - 0.92 * pm) * (1.0 - 0.9 * far_f);
 	if (!side) {
 		vec3 nw = normalize(vec3(nt.x, 1.0, -nt.y));
 		NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
 	}
 	float r = h.b * mix(1.0, 0.42, wet) + (n3 - 0.5) * 0.10;
-	ROUGHNESS = clamp(mix(r, puddle_rough, pm), 0.02, 1.0);
+	ROUGHNESS = clamp(mix(r + far_f * 0.12, puddle_rough + far_f * 0.12, pm), 0.02, 1.0);
 	SPECULAR = mix(0.4, 0.55, wet);
 	AO = mix(1.0, 0.55 + 0.45 * h.a, 0.6) * (1.0 - dirt * 0.5);
 	AO_LIGHT_AFFECT = 0.35;

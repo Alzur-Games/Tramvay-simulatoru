@@ -235,7 +235,7 @@ static func _extrude(pts: PackedVector2Array, offset: float, prof: PackedVector2
 
 
 static func rail(pts: PackedVector2Array, offset: float, y_off: float = 0.0) -> MeshInstance3D:
-	return _extrude(pts, offset, _rail_profile(), RAIL_BASE + y_off, _steel(Color("#9aa0a8"), 0.32, 0.85))
+	return _extrude(pts, offset, _rail_profile(), RAIL_BASE + y_off, _rail_material())
 
 
 ## Nöqtənin digər yolların mərkəz xəttinə ən qısa məsafəsi (yoxdursa böyük ədəd).
@@ -290,6 +290,13 @@ static func bed_kerbs(pts: PackedVector2Array, others: Array) -> Node3D:
 static func _mood() -> int:
 	var gs := (Engine.get_main_loop() as SceneTree).root.get_node_or_null("GameSettings")
 	return int(gs.mood) if gs != null else 1
+
+
+static var _rail_mat: ShaderMaterial = null
+static func _rail_material() -> ShaderMaterial:
+	if _rail_mat == null:   # uzaqda bir pikseldən nazikləşəndə titrəmir (thin.gdshader)
+		_rail_mat = Gfx.mat("thin", {"color": Color("#9aa0a8"), "back": Color("#5d5750"), "rough": 0.32, "metal": 0.85, "width": 0.08, "flat_only": true})
+	return _rail_mat
 
 
 ## Çınqıl yatağı + bordür + şpallar + iki rels. y_off: üst-üstə düşən yollarda z-mübarizəsinin qarşısını alır.

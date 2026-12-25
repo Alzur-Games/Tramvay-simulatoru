@@ -54,11 +54,11 @@ void fragment() {
 		vec2 f = fract(u) - vec2(0.5, 0.52);
 		vec2 fw2 = fwidth(u);
 		vec2 aa = max(fw2, vec2(0.004));
-		vec2 m2 = 1.0 - smoothstep(hw - aa * 0.5, hw + aa * 0.5, abs(f));
+		vec2 m2 = clamp((min(f + aa * 0.5, hw) - max(f - aa * 0.5, -hw)) / aa, 0.0, 1.0);   // qutu süzgəci: titrəmir
 		float par = step(dims.y - 1.2, lpos.y);
 		float win = m2.x * m2.y * (1.0 - par);
 		vec2 fo = hw + vec2(0.035);
-		vec2 mf = 1.0 - smoothstep(fo - aa * 0.5, fo + aa * 0.5, abs(f));
+		vec2 mf = clamp((min(f + aa * 0.5, fo) - max(f - aa * 0.5, -fo)) / aa, 0.0, 1.0);
 		float fr = mf.x * mf.y * (1.0 - par) - win;                                      // çərçivə
 		float far_m = smoothstep(0.35, 0.9, max(fw2.x, fw2.y));            // uzaqda orta örtük
 		float avg = 4.0 * hw.x * hw.y;
